@@ -51,6 +51,59 @@ Likes, citations, duplicates, search results, and alerts come from stored data a
 
 Fetching papers and calling the AI provider are the only steps that need the internet. The API, the client, and the database run on a local machine.
 
+## Getting started
+
+You need Python 3.12 or newer and, for the running system, PostgreSQL.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows; on macOS or Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+copy .env.example .env            # Windows; on macOS or Linux: cp .env.example .env
+```
+
+Edit `.env`: set `DATABASE_URL` and a long random `JWT_SECRET`. To try it without PostgreSQL, use `DATABASE_URL=sqlite:///./paperpulse.db`.
+
+```bash
+alembic upgrade head              # create the tables
+python -m scripts.seed            # first admin, sources and starting categories
+uvicorn server.main:create_app --factory --reload
+```
+
+In a second terminal, start the client:
+
+```bash
+python -m client
+```
+
+API documentation is at http://localhost:8000/docs while the server runs.
+
+## Development
+
+```bash
+pytest                            # tests (no network needed)
+ruff check . && ruff format --check .
+mypy server client scripts tests
+```
+
+| Folder | Holds |
+| --- | --- |
+| `server/api` | Routers, request and response schemas, dependencies, error handlers |
+| `server/services` | Business logic: auth, sources, categories, fetching, categorisation |
+| `server/repositories` | Database access only |
+| `server/models` | SQLAlchemy tables |
+| `server/sources` | External APIs: the HTTP wrapper, arXiv, Semantic Scholar |
+| `server/domain` | Enums, business rules and domain errors |
+| `server/core` | Settings, database, security, logging, clock |
+| `client` | Console menus and the API client |
+| `scripts` | Seed script |
+| `migrations` | Alembic migrations |
+| `tests` | Unit tests and API tests |
+
 ## Status
 
-This repository is the public home of PaperPulse. Product behavior is described here. The application is built on feature branches and pull requests.
+Built so far: project setup, registration and login with roles, Admin management of sources and categories, and the fetch pipeline with retries and error handling, started by the Admin's "Fetch now".
+
+Next: the daily scheduler with catch-up, the fetch lock, checkpoints and resume, and the category backfill; then browsing, search, ratings and the reading list; then notifications and AI summaries.
+
+The application is built on feature branches and pull requests.
