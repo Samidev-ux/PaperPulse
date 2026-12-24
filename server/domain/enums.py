@@ -1,0 +1,43 @@
+"""Fixed value sets used across the domain."""
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    ADMIN = "ADMIN"
+    USER = "USER"
+
+
+class SourceKind(StrEnum):
+    """What a source supplies: the papers themselves, or extra data about them."""
+
+    PAPERS = "PAPERS"
+    CITATIONS = "CITATIONS"
+
+
+class SourceStatus(StrEnum):
+    NEVER_RUN = "NEVER_RUN"
+    OK = "OK"
+    FAILED = "FAILED"
+    AUTH_FAILED = "AUTH_FAILED"
+
+
+class FetchStatus(StrEnum):
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+
+
+class FetchTrigger(StrEnum):
+    ADMIN = "ADMIN"
+    SCHEDULER = "SCHEDULER"
+    STARTUP = "STARTUP"
+
+
+class CategoryMethod(StrEnum):
+    """How a paper's category was decided."""
+
+    SOURCE = "SOURCE"
+    RULE = "RULE"
+    AI = "AI"
+    NONE = "NONE"
