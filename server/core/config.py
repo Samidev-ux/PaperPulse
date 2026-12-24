@@ -31,8 +31,15 @@ class Settings(BaseSettings):
     http_backoff_base_seconds: float = 2.0
 
     fetch_page_size: int = 50
-    fetch_max_pages_per_category: int = 10
-    fetch_default_lookback_days: int = 2
+    fetch_max_pages_per_category: int = 40
+    fetch_default_lookback_days: int = 7  # also the backfill for a new category
+    fetch_overlap_days: int = 4
+    fetch_lock_minutes: int = 30
+    fetch_schedule_hour: int = 7  # UTC
+    fetch_schedule_minute: int = 0
+
+    source_failure_limit: int = 5
+    source_pause_hours: int = 6
 
 
 @lru_cache

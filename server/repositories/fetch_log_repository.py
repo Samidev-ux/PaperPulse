@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
@@ -33,13 +33,14 @@ class FetchLogRepository:
         self._session.commit()
         return log
 
-    def last_successful(self, source_id: int) -> FetchLog | None:
+    def mark_running_as_interrupted(self) -> None:
         statement = (
-            select(FetchLog)
-            .where(FetchLog.source_id == source_id, FetchLog.status == FetchStatus.SUCCEEDED)
-            .order_by(FetchLog.started_at.desc())
+            update(FetchLog)
+            .where(FetchLog.status == FetchStatus.RUNNING)
+            .values(status=FetchStatus.INTERRUPTED, finished_at=utc_now())
         )
-        return self._session.scalars(statement).first()
+        self._session.execute(statement)
+        self._session.commit()
 
     def list_recent(self, limit: int) -> list[FetchLog]:
         statement = select(FetchLog).order_by(FetchLog.started_at.desc()).limit(limit)

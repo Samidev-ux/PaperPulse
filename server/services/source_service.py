@@ -39,6 +39,9 @@ class SourceService:
             source.api_key = update.api_key.strip()
         if update.is_active is not None:
             source.is_active = update.is_active
+        if update.is_active:  # reactivating also lifts a circuit-breaker pause
+            source.consecutive_failures = 0
+            source.paused_until = None
         return self._sources.save(source)
 
     @staticmethod

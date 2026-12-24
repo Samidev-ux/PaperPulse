@@ -26,6 +26,13 @@ class FetchStatus(StrEnum):
     RUNNING = "RUNNING"
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
+    INTERRUPTED = "INTERRUPTED"
+
+
+class CheckpointStatus(StrEnum):
+    IN_PROGRESS = "IN_PROGRESS"
+    INCOMPLETE = "INCOMPLETE"  # something was skipped, so the window must not move
+    COMPLETE = "COMPLETE"
 
 
 class FetchTrigger(StrEnum):

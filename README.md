@@ -6,7 +6,7 @@ New work in AI and machine learning is spread across several sites, and hundreds
 
 ## How it works
 
-The server fetches papers from public research APIs on a schedule. arXiv supplies the papers. Semantic Scholar supplies citation counts. Each new paper is given a category, stored in PostgreSQL, and matched against the alerts people have set. A background scheduler runs the daily fetch while the API keeps answering requests. If the server starts and the last successful fetch is more than a day old, it catches up immediately. An admin can also start a fetch by hand.
+The server fetches papers from public research APIs on a schedule. arXiv supplies the papers. Semantic Scholar supplies citation counts. Each new paper is given a category, stored in PostgreSQL, and matched against the alerts people have set. A background scheduler runs the daily fetch while the API keeps answering requests, and the server also runs a catch-up fetch each time it starts. Only one fetch runs at a time, and an interrupted fetch resumes from its checkpoint. An admin can also start a fetch by hand.
 
 The client is a console application. People register, log in, and then browse, search, react, keep a reading list, and manage alerts. The client always reads stored data. It never calls arXiv or Semantic Scholar itself.
 
@@ -90,6 +90,7 @@ mypy server client scripts tests
 | Folder | Holds |
 | --- | --- |
 | `server/api` | Routers, request and response schemas, dependencies, error handlers |
+| `server/jobs` | The fetch scheduler |
 | `server/services` | Business logic: auth, sources, categories, fetching, categorisation |
 | `server/repositories` | Database access only |
 | `server/models` | SQLAlchemy tables |
@@ -103,8 +104,8 @@ mypy server client scripts tests
 
 ## Status
 
-Built so far: project setup, registration and login with roles, Admin management of sources and categories, and the fetch pipeline with retries and error handling, started by the Admin's "Fetch now".
+Built so far: project setup, registration and login with roles, Admin management of sources and categories, and the fetch pipeline with retries, the daily scheduler, the fetch lock, checkpoints and resume, and category backfill.
 
-Next: the daily scheduler with catch-up, the fetch lock, checkpoints and resume, and the category backfill; then browsing, search, ratings and the reading list; then notifications and AI summaries.
+Next: browsing, search, ratings and the reading list; then notifications and AI summaries.
 
 The application is built on feature branches and pull requests.

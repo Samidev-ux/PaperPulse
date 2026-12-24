@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
 from server.domain.enums import CategoryMethod, FetchStatus, FetchTrigger, SourceStatus
-from server.models import Paper, Source
+from server.models import FetchCheckpoint, Paper, Source
 from server.repositories.category_repository import CategoryRepository
+from server.repositories.checkpoint_repository import CheckpointRepository
+from server.repositories.fetch_lock_repository import FetchLockRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.source_repository import SourceRepository
@@ -45,13 +47,15 @@ class FakePaperSource(PaperSource):
         self._error = error
         self.pages_requested: dict[str, int] = {}
 
-    def fetch_page(self, category_code: str, start: int, page_size: int) -> list[FetchedPaper]:
+    def fetch_page(
+        self, category_codes: list[str], start: int, page_size: int
+    ) -> list[FetchedPaper]:
         if self._error is not None:
             raise self._error
-        self.pages_requested[category_code] = self.pages_requested.get(category_code, 0) + 1
-        return [p for p in self._papers if category_code in p.category_codes][
-            start : start + page_size
-        ]
+        key = ",".join(category_codes)
+        self.pages_requested[key] = self.pages_requested.get(key, 0) + 1
+        matching = [p for p in self._papers if set(category_codes) & set(p.category_codes)]
+        return matching[start : start + page_size]
 
 
 class FailingCitations(CitationLookup):
@@ -67,6 +71,7 @@ def build_service(
         categories=CategoryRepository(session),
         papers=PaperRepository(session),
         fetch_logs=FetchLogRepository(session),
+        checkpoints=CheckpointRepository(session),
         paper_source_factory=lambda _source: source,
         citations=CitationEnricher(citations),
         settings=SETTINGS,
@@ -123,7 +128,8 @@ def test_failed_run_does_not_move_the_window_forward(seeded: Session) -> None:
     build_service(seeded, FakePaperSource([], error=SourceUnavailableError("down"))).run(
         FetchTrigger.ADMIN
     )
-    assert FetchLogRepository(seeded).last_successful(arxiv(seeded).id) is None
+    checkpoints = seeded.scalars(select(FetchCheckpoint)).all()
+    assert all(c.last_successful_at is None for c in checkpoints)
 
 
 def test_citation_failure_does_not_stop_the_fetch(seeded: Session) -> None:
@@ -144,10 +150,12 @@ def test_inactive_source_is_skipped(seeded: Session) -> None:
 
 
 class BrokenFirstPage(FakePaperSource):
-    def fetch_page(self, category_code: str, start: int, page_size: int) -> list[FetchedPaper]:
+    def fetch_page(
+        self, category_codes: list[str], start: int, page_size: int
+    ) -> list[FetchedPaper]:
         if start == 0:
             raise SourceParseError("bad XML")
-        return super().fetch_page(category_code, start, page_size)
+        return super().fetch_page(category_codes, start, page_size)
 
 
 class RejectedCitations(CitationLookup):
@@ -179,3 +187,41 @@ def test_rejected_citation_key_is_reported_once(seeded: Session) -> None:
 
     assert [enricher.citation_count("a"), enricher.citation_count("b")] == [0, 0]
     assert (lookup.calls, len(failures)) == (1, 1)
+
+
+class DiesOnSecondPage(FakePaperSource):
+    def fetch_page(
+        self, category_codes: list[str], start: int, page_size: int
+    ) -> list[FetchedPaper]:
+        if start > 0:
+            raise SourceUnavailableError("connection lost")
+        return super().fetch_page(category_codes, start, page_size)
+
+
+def test_interrupted_fetch_resumes_without_gaps_or_duplicates(seeded: Session) -> None:
+    papers = [paper("a", 1), paper("b", 2), paper("c", 3)]
+    build_service(seeded, DiesOnSecondPage(papers)).run(FetchTrigger.ADMIN)
+    assert paper_count(seeded) == 2
+
+    [log] = build_service(seeded, FakePaperSource(papers)).run(FetchTrigger.STARTUP)
+
+    assert (paper_count(seeded), log.papers_added, log.papers_skipped) == (3, 1, 0)
+
+
+def test_source_is_paused_after_repeated_failures(seeded: Session) -> None:
+    down = FakePaperSource([], error=SourceUnavailableError("down"))
+    for _ in range(SETTINGS.source_failure_limit):
+        build_service(seeded, down).run(FetchTrigger.SCHEDULER)
+
+    assert build_service(seeded, down).run(FetchTrigger.SCHEDULER) == []
+
+
+def test_only_one_holder_of_the_fetch_lock(session: Session) -> None:
+    lock = FetchLockRepository(session)
+    token = lock.acquire(FetchTrigger.ADMIN, timedelta(minutes=30))
+
+    assert token
+    assert lock.acquire(FetchTrigger.SCHEDULER, timedelta(minutes=30)) is None
+    lock.release(token)
+    assert lock.acquire(FetchTrigger.SCHEDULER, timedelta(minutes=-1))
+    assert lock.acquire(FetchTrigger.ADMIN, timedelta(minutes=30))  # the last one had expired

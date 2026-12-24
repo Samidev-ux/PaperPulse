@@ -32,6 +32,8 @@ class AdminMenu:
     def _list_sources(self) -> None:
         for source in self._api.list_sources():
             state = "Active" if source["isActive"] else "Not active"
+            if source["pausedUntil"]:
+                state += f" (paused until {_short_time(source['pausedUntil'])} UTC)"
             last_accessed = _short_time(source["lastAccessedAt"])
             console.show_message(
                 f"{source['sourceId']}. {source['name']} - {state} - {source['lastStatus']}"
@@ -90,7 +92,7 @@ class AdminMenu:
 
 def _format_log(log: JsonObject) -> str:
     line = (
-        f"{_short_time(log['startedAt'])}  source {log['sourceId']}  {log['status']:<9}  "
+        f"{_short_time(log['startedAt'])}  source {log['sourceId']}  {log['status']:<11}  "
         f"added {log['papersAdded']}, skipped {log['papersSkipped']}  ({log['trigger']})"
     )
     if log["errorMessage"]:
