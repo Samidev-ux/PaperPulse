@@ -12,18 +12,29 @@ The client is a console application. People register, log in, and then browse, s
 
 The database is the single source of truth. A paper that already exists is skipped, so the same work is not stored twice. A failed fetch does not move the window forward, so the next run retries the papers it missed.
 
-## What you can do
+## Implemented features
 
-- Browse papers published today, or in a date range, and filter them by category.
-- Search titles and abstracts by keyword, with the same date and category filters, and sort by likes, citations, or date.
-- Like or dislike a paper. Each person has one reaction per paper, and a new reaction replaces the old one.
-- Save a paper to a reading list and move it through Unread, Reading, and Done.
-- Turn on alerts for categories and for keywords such as RAG or LLM agents. Alerts show up in the app and are sent by email. Each person is notified once per paper.
-- As an admin, view sources and their last status, update API keys, turn a source on or off, add categories, start a fetch, and read the fetch log.
+- Sign up, log in and log out, with Admin and User roles.
+- Users can view the paper categories.
+- Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
+- Admins can add a category; its last 7 days of papers are fetched straight away.
+- Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
+- Fetches run daily, at server start, and from "Fetch now". Only one runs at a time, and an interrupted fetch resumes.
+- Retries and error handling for source failures, and a 6-hour pause after 5 failed runs.
+- Admins can read the fetch logs.
 
-The first admin account is created by a seed script. Everyone else registers as a user.
+## Planned features
+
+Not built yet:
+
+- Browse papers by date and category, search, and sort.
+- Likes, ratings and a reading list.
+- Alerts by category and keyword, in the app and by email.
+- AI summaries and AI categories.
 
 ## Categories and summaries
+
+Summaries and the AI step are planned; categories from source codes and keyword rules work today.
 
 A paper’s category comes from the source category code first, then from keyword rules. When neither decides, a small AI step may pick one category from the fixed list. If nothing decides, the paper is Uncategorised.
 
@@ -51,32 +62,59 @@ Likes, citations, duplicates, search results, and alerts come from stored data a
 
 Fetching papers and calling the AI provider are the only steps that need the internet. The API, the client, and the database run on a local machine.
 
-## Getting started
+## How to run locally
 
-You need Python 3.12 or newer and, for the running system, PostgreSQL.
+You need Git and Python 3.12 or newer. No database server is needed with SQLite.
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate          # Windows; on macOS or Linux: source .venv/bin/activate
-pip install -e ".[dev]"
-copy .env.example .env            # Windows; on macOS or Linux: cp .env.example .env
-```
+1. Get the code.
 
-Edit `.env`: set `DATABASE_URL`, a long random `JWT_SECRET` and `SEED_ADMIN_PASSWORD`. To try it without PostgreSQL, use `DATABASE_URL=sqlite:///./paperpulse.db`.
+   ```bash
+   git clone https://github.com/Samidev-ux/PaperPulse.git
+   cd PaperPulse
+   ```
 
-```bash
-alembic upgrade head              # create the tables
-python -m scripts.seed            # first admin, sources and starting categories
-uvicorn server.main:create_app --factory --reload
-```
+2. Create a virtual environment and install.
 
-In a second terminal, start the client:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate          # Windows; macOS or Linux: source .venv/bin/activate
+   pip install -e ".[dev]"
+   copy .env.example .env          # Windows; macOS or Linux: cp .env.example .env
+   ```
 
-```bash
-python -m client
-```
+3. Edit `.env` and set these three values:
 
+   ```
+   DATABASE_URL=sqlite:///./paperpulse.db
+   JWT_SECRET=any-long-random-text-of-32-characters-or-more
+   SEED_ADMIN_PASSWORD=choose-your-own-Passw0rd!
+   ```
+
+   To use PostgreSQL instead, create a database and put its URL in `DATABASE_URL`.
+
+4. Create the tables, the first admin, the sources and the categories.
+
+   ```bash
+   alembic upgrade head
+   python -m scripts.seed
+   ```
+
+5. Start the server.
+
+   ```bash
+   uvicorn server.main:create_app --factory
+   ```
+
+6. In a second terminal, activate the environment again and start the client.
+
+   ```bash
+   python -m client
+   ```
+
+Log in as admin with `admin@example.com` and the password you set, or sign up as a new user.
 API documentation is at http://localhost:8000/docs while the server runs.
+
+The server needs the internet and starts fetching papers as soon as it starts. The first fetch can take an hour or more, mainly because of citation lookups. For a quick run, log in as admin and deactivate Semantic Scholar, then restart the server.
 
 ## Development
 
@@ -101,11 +139,3 @@ mypy server client scripts tests
 | `scripts` | Seed script |
 | `migrations` | Alembic migrations |
 | `tests` | Unit tests and API tests |
-
-## Status
-
-Built so far: project setup, registration and login with roles, Admin management of sources and categories, and the fetch pipeline with retries, the daily scheduler, the fetch lock, checkpoints and resume, and category backfill.
-
-Next: browsing, search, ratings and the reading list; then notifications and AI summaries.
-
-The application is built on feature branches and pull requests.
