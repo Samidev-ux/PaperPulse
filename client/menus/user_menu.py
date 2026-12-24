@@ -1,8 +1,9 @@
-"""User menu. Browsing, search, reading list and notifications are added in later phases."""
+"""User menu. Notifications are added in a later phase."""
 
 from client import console
 from client.api_client import ApiClient
 from client.menus.base import Menu, MenuOption, MenuResult, stay
+from client.menus.paper_menu import PaperMenu
 
 
 class UserMenu:
@@ -11,9 +12,15 @@ class UserMenu:
         self._username = username
 
     def run(self) -> None:
+        papers = PaperMenu(self._api)
         Menu(
             "Please choose an option.",
             [
+                MenuOption("Today's papers", stay(papers.today)),
+                MenuOption("Papers by date range", stay(papers.by_date_range)),
+                MenuOption("Papers by category", stay(papers.by_category)),
+                MenuOption("Search papers", stay(papers.search)),
+                MenuOption("My reading list", stay(papers.reading_list)),
                 MenuOption("View categories", stay(self._show_categories)),
                 MenuOption("Logout", lambda: MenuResult.CLOSE),
             ],

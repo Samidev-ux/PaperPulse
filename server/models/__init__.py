@@ -1,6 +1,7 @@
 """ORM models. Importing this package registers every table on Base.metadata."""
 
 from server.models.category import Category
+from server.models.feedback import Rating, Reaction, ReadingItem
 from server.models.fetch_checkpoint import FetchCheckpoint
 from server.models.fetch_lock import FetchLock
 from server.models.fetch_log import FetchLog
@@ -14,6 +15,9 @@ __all__ = [
     "FetchLock",
     "FetchLog",
     "Paper",
+    "Rating",
+    "Reaction",
+    "ReadingItem",
     "Source",
     "User",
 ]

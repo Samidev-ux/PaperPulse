@@ -3,10 +3,11 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from server.api.dependencies import (
     ContextDep,
+    PageDep,
     get_category_service,
     get_fetch_log_repository,
     get_source_service,
@@ -15,9 +16,11 @@ from server.api.dependencies import (
 from server.api.schemas.base import MessageResponse
 from server.api.schemas.categories import CategoryCreateRequest, CategoryResponse
 from server.api.schemas.fetch import FetchLogResponse
+from server.api.schemas.pagination import PageResponse, page_response
 from server.api.schemas.sources import SourceResponse, SourceUpdateRequest
 from server.domain.enums import FetchTrigger
 from server.domain.exceptions import ConflictError
+from server.domain.pagination import paginate
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.services.category_service import CategoryService
 from server.services.source_service import SourceService, SourceUpdate
@@ -28,13 +31,10 @@ SourceServiceDep = Annotated[SourceService, Depends(get_source_service)]
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 FetchLogsDep = Annotated[FetchLogRepository, Depends(get_fetch_log_repository)]
 
-DEFAULT_LOG_LIMIT = 20
-MAX_LOG_LIMIT = 100
-
 
 @router.get("/sources")
-def list_sources(sources: SourceServiceDep) -> list[SourceResponse]:
-    return [SourceResponse.from_source(source) for source in sources.list_sources()]
+def list_sources(sources: SourceServiceDep, page: PageDep) -> PageResponse[SourceResponse]:
+    return page_response(paginate(sources.list_sources(), page), SourceResponse.from_source)
 
 
 @router.get("/sources/{source_id}")
@@ -75,8 +75,5 @@ def start_fetch(context: ContextDep, background_tasks: BackgroundTasks) -> Messa
 
 
 @router.get("/fetch-logs")
-def list_fetch_logs(
-    fetch_logs: FetchLogsDep,
-    limit: Annotated[int, Query(ge=1, le=MAX_LOG_LIMIT)] = DEFAULT_LOG_LIMIT,
-) -> list[FetchLogResponse]:
-    return [FetchLogResponse.from_log(log) for log in fetch_logs.list_recent(limit)]
+def list_fetch_logs(fetch_logs: FetchLogsDep, page: PageDep) -> PageResponse[FetchLogResponse]:
+    return page_response(fetch_logs.list_recent(page), FetchLogResponse.from_log)

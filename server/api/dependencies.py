@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -13,13 +13,21 @@ from server.core.database import session_scope
 from server.core.security import TokenClaims, TokenService
 from server.domain.enums import Role
 from server.domain.exceptions import AuthenticationError, PermissionDeniedError
+from server.domain.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, PageRequest
 from server.repositories.category_repository import CategoryRepository
+from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
+from server.repositories.paper_repository import PaperRepository
+from server.repositories.reading_list_repository import ReadingListRepository
 from server.repositories.source_repository import SourceRepository
 from server.repositories.user_repository import UserRepository
 from server.services.auth_service import AuthService
 from server.services.category_service import CategoryService
+from server.services.feedback_service import FeedbackService
 from server.services.fetch_runner import FetchRunner
+from server.services.paper_service import PaperService
+from server.services.reading_list_service import ReadingListService
+from server.services.relevance import RelevanceScorer, RelevanceWeights
 from server.services.source_service import SourceService
 
 
@@ -82,3 +90,38 @@ def get_category_service(session: SessionDep) -> CategoryService:
 
 def get_fetch_log_repository(session: SessionDep) -> FetchLogRepository:
     return FetchLogRepository(session)
+
+
+def get_page_request(
+    page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+    page_size: Annotated[int, Query(alias="pageSize", ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+) -> PageRequest:
+    return PageRequest(page, page_size)
+
+
+PageDep = Annotated[PageRequest, Depends(get_page_request)]
+
+
+def get_paper_service(session: SessionDep, context: ContextDep) -> PaperService:
+    settings = context.settings
+    weights = RelevanceWeights(
+        rating=settings.relevance_weight_rating,
+        likes=settings.relevance_weight_likes,
+        citations=settings.relevance_weight_citations,
+        recency=settings.relevance_weight_recency,
+    )
+    return PaperService(
+        papers=PaperRepository(session),
+        categories=CategoryRepository(session),
+        feedback=FeedbackRepository(session),
+        reading_list=ReadingListRepository(session),
+        scorer=RelevanceScorer(weights),
+    )
+
+
+def get_feedback_service(session: SessionDep) -> FeedbackService:
+    return FeedbackService(FeedbackRepository(session), PaperRepository(session))
+
+
+def get_reading_list_service(session: SessionDep) -> ReadingListService:
+    return ReadingListService(ReadingListRepository(session), PaperRepository(session))

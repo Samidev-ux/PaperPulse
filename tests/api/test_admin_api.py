@@ -12,7 +12,7 @@ def test_admin_lists_sources_with_masked_keys(
     client: TestClient, admin_headers: dict[str, str]
 ) -> None:
     client.put("/api/admin/sources/2", json={"apiKey": "secret-key-1234"}, headers=admin_headers)
-    sources = client.get("/api/admin/sources", headers=admin_headers).json()
+    sources = client.get("/api/admin/sources", headers=admin_headers).json()["items"]
 
     assert [source["name"] for source in sources] == ["arXiv", "Semantic Scholar"]
     assert sources[1]["apiKey"] == "****1234"
@@ -65,7 +65,7 @@ def test_fetch_now_is_accepted_and_logged(
     response = client.post("/api/admin/fetch", headers=admin_headers)
     assert response.status_code == 202
 
-    logs = client.get("/api/admin/fetch-logs", headers=admin_headers).json()
+    logs = client.get("/api/admin/fetch-logs", headers=admin_headers).json()["items"]
     assert len(logs) == 1
     assert logs[0]["trigger"] == "ADMIN"
     assert logs[0]["startedAt"].endswith("+00:00")
@@ -82,4 +82,4 @@ def test_new_category_is_backfilled(client: TestClient, admin_headers: dict[str,
     body = {"name": "Security", "sourceCodes": ["cs.CR"]}
     client.post("/api/admin/categories", json=body, headers=admin_headers)
 
-    assert len(client.get("/api/admin/fetch-logs", headers=admin_headers).json()) == 1
+    assert client.get("/api/admin/fetch-logs", headers=admin_headers).json()["total"] == 1

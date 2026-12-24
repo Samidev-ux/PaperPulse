@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     fetch_schedule_hour: int = 7  # UTC
     fetch_schedule_minute: int = 0
 
+    relevance_weight_rating: float = 0.4
+    relevance_weight_likes: float = 0.2
+    relevance_weight_citations: float = 0.2
+    relevance_weight_recency: float = 0.2
+
     source_failure_limit: int = 5
     source_pause_hours: int = 6
 

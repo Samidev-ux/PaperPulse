@@ -16,6 +16,12 @@ The database is the single source of truth. A paper that already exists is skipp
 
 - Sign up, log in and log out, with Admin and User roles.
 - Users can view the paper categories.
+- Browse papers published today, in a date range or in a category, and open a paper's details.
+- Keyword search on title and abstract, with date and category filters.
+- Sort by Most relevant (ratings, likes, citations and recency), Top rated, Most cited or Newest.
+- Like or dislike a paper, and rate it 1 to 5 stars with an optional review.
+- A reading list with Unread, Reading and Done status.
+- Every list is paged.
 - Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
 - Admins can add a category; its last 7 days of papers are fetched straight away.
 - Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
@@ -27,8 +33,6 @@ The database is the single source of truth. A paper that already exists is skipp
 
 Not built yet:
 
-- Browse papers by date and category, search, and sort.
-- Likes, ratings and a reading list.
 - Alerts by category and keyword, in the app and by email.
 - AI summaries and AI categories.
 
