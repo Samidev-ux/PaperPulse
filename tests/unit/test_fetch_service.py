@@ -15,7 +15,12 @@ from server.repositories.source_repository import SourceRepository
 from server.services.citation_enricher import CitationEnricher
 from server.services.fetch_service import FetchService, FetchSettings
 from server.sources.base import CitationLookup, FetchedPaper, PaperSource
-from server.sources.errors import SourceAuthError, SourceError, SourceUnavailableError
+from server.sources.errors import (
+    SourceAuthError,
+    SourceError,
+    SourceParseError,
+    SourceUnavailableError,
+)
 
 PAGE_SIZE = 2
 SETTINGS = FetchSettings(page_size=PAGE_SIZE, max_pages_per_category=5, default_lookback_days=2)
@@ -136,3 +141,41 @@ def test_inactive_source_is_skipped(seeded: Session) -> None:
     SourceRepository(seeded).save(source_row)
 
     assert build_service(seeded, FakePaperSource([paper("a", 1)])).run(FetchTrigger.ADMIN) == []
+
+
+class BrokenFirstPage(FakePaperSource):
+    def fetch_page(self, category_code: str, start: int, page_size: int) -> list[FetchedPaper]:
+        if start == 0:
+            raise SourceParseError("bad XML")
+        return super().fetch_page(category_code, start, page_size)
+
+
+class RejectedCitations(CitationLookup):
+    calls = 0
+
+    def citation_count(self, external_id: str) -> int | None:
+        self.calls += 1
+        raise SourceAuthError("HTTP 403")
+
+
+def test_unreadable_page_is_skipped_and_the_run_is_failed(seeded: Session) -> None:
+    source = BrokenFirstPage([paper("a", 1), paper("b", 2), paper("c", 3)])
+    [log] = build_service(seeded, source).run(FetchTrigger.ADMIN)
+
+    assert (log.status, log.papers_added) == (FetchStatus.FAILED, 1)
+
+
+def test_window_overlaps_the_last_successful_run(seeded: Session) -> None:
+    build_service(seeded, FakePaperSource([])).run(FetchTrigger.ADMIN)
+    announced_late = FakePaperSource([paper("late", 48)])
+    build_service(seeded, announced_late).run(FetchTrigger.ADMIN)
+
+    assert paper_count(seeded) == 1
+
+
+def test_rejected_citation_key_is_reported_once(seeded: Session) -> None:
+    lookup, failures = RejectedCitations(), []
+    enricher = CitationEnricher(lookup, on_auth_failure=lambda: failures.append(True))
+
+    assert [enricher.citation_count("a"), enricher.citation_count("b")] == [0, 0]
+    assert (lookup.calls, len(failures)) == (1, 1)

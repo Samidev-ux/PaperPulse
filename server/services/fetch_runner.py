@@ -6,14 +6,13 @@ import httpx
 from sqlalchemy.orm import Session, sessionmaker
 
 from server.core.config import Settings
-from server.domain.enums import FetchTrigger, SourceKind
+from server.domain.enums import FetchTrigger, SourceKind, SourceStatus
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.source_repository import SourceRepository
 from server.services.citation_enricher import CitationEnricher
 from server.services.fetch_service import FetchService, FetchSettings
-from server.sources.base import CitationLookup
 from server.sources.errors import SourceError
 from server.sources.http_client import RetryPolicy
 from server.sources.registry import SourceRegistry
@@ -47,7 +46,7 @@ class FetchRunner:
                 papers=PaperRepository(session),
                 fetch_logs=FetchLogRepository(session),
                 paper_source_factory=registry.paper_source,
-                citations=CitationEnricher(self._citation_lookup(sources, registry)),
+                citations=self._citation_enricher(sources, registry),
                 settings=self._fetch_settings(),
             )
             for log in service.run(trigger):
@@ -60,17 +59,22 @@ class FetchRunner:
                 )
 
     @staticmethod
-    def _citation_lookup(
-        sources: SourceRepository, registry: SourceRegistry
-    ) -> CitationLookup | None:
+    def _citation_enricher(sources: SourceRepository, registry: SourceRegistry) -> CitationEnricher:
         active = sources.list_active(SourceKind.CITATIONS)
         if not active:
-            return None
+            return CitationEnricher(None)
+        source = active[0]
         try:
-            return registry.citation_lookup(active[0])
+            lookup = registry.citation_lookup(source)
         except SourceError as error:
             logger.warning("Citations disabled for this run: %s", error)
-            return None
+            return CitationEnricher(None)
+
+        def mark_auth_failed() -> None:
+            source.last_status = SourceStatus.AUTH_FAILED
+            sources.save(source)
+
+        return CitationEnricher(lookup, on_auth_failure=mark_auth_failed)
 
     def _retry_policy(self, min_interval_seconds: float) -> RetryPolicy:
         return RetryPolicy(

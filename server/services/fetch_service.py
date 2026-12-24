@@ -1,7 +1,7 @@
 """Fetches new papers from every active paper source and stores them."""
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from server.core.clock import as_utc, utc_now
@@ -14,7 +14,12 @@ from server.repositories.source_repository import SourceRepository
 from server.services.category_engine import CategoryEngine
 from server.services.citation_enricher import CitationEnricher
 from server.sources.base import FetchedPaper, PaperSource
-from server.sources.errors import SourceAuthError, SourceError
+from server.sources.errors import (
+    SourceAuthError,
+    SourceError,
+    SourceParseError,
+    SourceRequestError,
+)
 from server.sources.registry import PaperSourceFactory
 
 logger = logging.getLogger(__name__)
@@ -25,6 +30,7 @@ class FetchSettings:
     page_size: int
     max_pages_per_category: int
     default_lookback_days: int
+    overlap_days: int = 4
 
 
 @dataclass
@@ -37,6 +43,7 @@ class _SourceRun:
     window_start: datetime
     added: int = 0
     skipped: int = 0
+    problems: list[str] = field(default_factory=list)
 
 
 class FetchService:
@@ -92,14 +99,25 @@ class FetchService:
         except SourceError as error:
             status, message = SourceStatus.FAILED, str(error)
         else:
-            status = SourceStatus.OK
+            # A skipped request fails the run, so the window stays put and it is retried.
+            status = SourceStatus.FAILED if run.problems else SourceStatus.OK
+            message = "; ".join(run.problems[:3]) or None
         return self._finish(source, log, status, run=run, error_message=message)
 
     def _fetch_code(self, run: _SourceRun, code: str) -> None:
         """Read pages until a paper older than the window appears or the pages run out."""
         page_size = self._settings.page_size
         for page in range(self._settings.max_pages_per_category):
-            batch = run.paper_source.fetch_page(code, start=page * page_size, page_size=page_size)
+            try:
+                batch = run.paper_source.fetch_page(
+                    code, start=page * page_size, page_size=page_size
+                )
+            except SourceRequestError as error:  # 400/404: skip this query
+                run.problems.append(str(error))
+                return
+            except SourceParseError as error:  # unreadable page: skip it, read the next
+                run.problems.append(str(error))
+                continue
             in_window = [paper for paper in batch if paper.published_at >= run.window_start]
             for fetched in in_window:
                 self._save(run, fetched)
@@ -130,10 +148,13 @@ class FetchService:
             run.skipped += 1
 
     def _window_start(self, source_id: int) -> datetime:
-        """Papers newer than the last successful run; a failed run does not move this forward."""
+        """The last successful run minus an overlap; a failed run does not move this forward.
+
+        arXiv dates a paper by submission but lists it days later, hence the overlap.
+        """
         last_success = self._fetch_logs.last_successful(source_id)
         if last_success is not None:
-            return as_utc(last_success.started_at)
+            return as_utc(last_success.started_at) - timedelta(days=self._settings.overlap_days)
         return utc_now() - timedelta(days=self._settings.default_lookback_days)
 
     def _finish(

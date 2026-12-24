@@ -62,7 +62,7 @@ pip install -e ".[dev]"
 copy .env.example .env            # Windows; on macOS or Linux: cp .env.example .env
 ```
 
-Edit `.env`: set `DATABASE_URL` and a long random `JWT_SECRET`. To try it without PostgreSQL, use `DATABASE_URL=sqlite:///./paperpulse.db`.
+Edit `.env`: set `DATABASE_URL`, a long random `JWT_SECRET` and `SEED_ADMIN_PASSWORD`. To try it without PostgreSQL, use `DATABASE_URL=sqlite:///./paperpulse.db`.
 
 ```bash
 alembic upgrade head              # create the tables
@@ -83,6 +83,7 @@ API documentation is at http://localhost:8000/docs while the server runs.
 ```bash
 pytest                            # tests (no network needed)
 ruff check . && ruff format --check .
+pre-commit install                 # run the checks on every commit
 mypy server client scripts tests
 ```
 
