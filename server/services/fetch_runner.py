@@ -30,7 +30,9 @@ class FetchRunner:
     def run(self, trigger: FetchTrigger) -> None:
         with (
             self._session_factory() as session,
-            httpx.Client(timeout=self._settings.http_timeout_seconds) as raw_client,
+            httpx.Client(
+                timeout=self._settings.http_timeout_seconds, follow_redirects=True
+            ) as raw_client,
         ):
             registry = SourceRegistry(
                 raw_client,
