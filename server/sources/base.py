@@ -22,8 +22,10 @@ class PaperSource(ABC):
     """A source of new papers, newest first."""
 
     @abstractmethod
-    def fetch_page(self, category_code: str, start: int, page_size: int) -> list[FetchedPaper]:
-        """Return one page of papers for a category code, newest submission first."""
+    def fetch_page(
+        self, category_codes: list[str], start: int, page_size: int
+    ) -> list[FetchedPaper]:
+        """Return one page of papers in any of the codes, newest submission first."""
 
 
 class CitationLookup(ABC):

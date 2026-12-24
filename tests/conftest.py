@@ -29,6 +29,11 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         database_url=f"sqlite:///{tmp_path / 'test.db'}",
         jwt_secret="test-secret-that-is-long-enough-for-hs256",
+        # Nothing listens here, so no test can reach a real API.
+        arxiv_base_url="http://127.0.0.1:9/unreachable",
+        semantic_scholar_base_url="http://127.0.0.1:9/unreachable",
+        http_max_retries=0,
+        http_min_interval_seconds=0,
     )
 
 

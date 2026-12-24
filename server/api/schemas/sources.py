@@ -26,6 +26,7 @@ class SourceResponse(ApiModel):
     is_active: bool
     last_status: SourceStatus
     last_accessed_at: datetime | None
+    paused_until: datetime | None
 
     @classmethod
     def from_source(cls, source: Source) -> "SourceResponse":
@@ -38,6 +39,7 @@ class SourceResponse(ApiModel):
             is_active=source.is_active,
             last_status=source.last_status,
             last_accessed_at=source.last_accessed_at,
+            paused_until=source.paused_until,
         )
 
 

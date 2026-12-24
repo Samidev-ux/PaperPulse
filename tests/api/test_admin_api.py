@@ -1,4 +1,7 @@
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from server.domain.enums import FetchTrigger
 
 
 def test_user_cannot_call_admin_endpoints(client: TestClient, user_headers: dict[str, str]) -> None:
@@ -59,13 +62,6 @@ def test_invalid_category_code_is_rejected(
 def test_fetch_now_is_accepted_and_logged(
     client: TestClient, admin_headers: dict[str, str]
 ) -> None:
-    # The test settings point at the real arXiv URL, which the sandbox cannot reach,
-    # so the background run fails; what matters here is that it is accepted and logged.
-    client.put(
-        "/api/admin/sources/1",
-        json={"baseUrl": "http://127.0.0.1:9/unreachable"},
-        headers=admin_headers,
-    )
     response = client.post("/api/admin/fetch", headers=admin_headers)
     assert response.status_code == 202
 
@@ -73,3 +69,17 @@ def test_fetch_now_is_accepted_and_logged(
     assert len(logs) == 1
     assert logs[0]["trigger"] == "ADMIN"
     assert logs[0]["startedAt"].endswith("+00:00")
+
+
+def test_fetch_now_conflicts_while_a_fetch_is_running(
+    app: FastAPI, client: TestClient, admin_headers: dict[str, str]
+) -> None:
+    assert app.state.context.fetch_runner.try_lock(FetchTrigger.SCHEDULER)
+    assert client.post("/api/admin/fetch", headers=admin_headers).status_code == 409
+
+
+def test_new_category_is_backfilled(client: TestClient, admin_headers: dict[str, str]) -> None:
+    body = {"name": "Security", "sourceCodes": ["cs.CR"]}
+    client.post("/api/admin/categories", json=body, headers=admin_headers)
+
+    assert len(client.get("/api/admin/fetch-logs", headers=admin_headers).json()) == 1

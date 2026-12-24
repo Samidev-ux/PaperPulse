@@ -26,3 +26,5 @@ class Source(Base):
         Enum(SourceStatus, native_enum=False), default=SourceStatus.NEVER_RUN
     )
     last_accessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consecutive_failures: Mapped[int] = mapped_column(default=0)
+    paused_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

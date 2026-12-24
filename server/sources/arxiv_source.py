@@ -13,11 +13,13 @@ class ArxivSource(PaperSource):
         self._http = http
         self._base_url = base_url
 
-    def fetch_page(self, category_code: str, start: int, page_size: int) -> list[FetchedPaper]:
+    def fetch_page(
+        self, category_codes: list[str], start: int, page_size: int
+    ) -> list[FetchedPaper]:
         response = self._http.get(
             self._base_url,
             params={
-                "search_query": f"cat:{category_code}",
+                "search_query": " OR ".join(f"cat:{code}" for code in category_codes),
                 "sortBy": _SORT_BY,
                 "sortOrder": _SORT_ORDER,
                 "start": start,

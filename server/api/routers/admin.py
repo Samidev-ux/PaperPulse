@@ -17,6 +17,7 @@ from server.api.schemas.categories import CategoryCreateRequest, CategoryRespons
 from server.api.schemas.fetch import FetchLogResponse
 from server.api.schemas.sources import SourceResponse, SourceUpdateRequest
 from server.domain.enums import FetchTrigger
+from server.domain.exceptions import ConflictError
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.services.category_service import CategoryService
 from server.services.source_service import SourceService, SourceUpdate
@@ -50,14 +51,26 @@ def update_source(
 
 
 @router.post("/categories", status_code=HTTPStatus.CREATED)
-def add_category(body: CategoryCreateRequest, categories: CategoryServiceDep) -> CategoryResponse:
+def add_category(
+    body: CategoryCreateRequest,
+    categories: CategoryServiceDep,
+    context: ContextDep,
+    background_tasks: BackgroundTasks,
+) -> CategoryResponse:
     category = categories.add_category(body.name, body.source_codes, body.keywords)
+    if category.source_codes:  # backfill; if a fetch is running, the next one covers it
+        background_tasks.add_task(
+            context.fetch_runner.run_if_free, FetchTrigger.ADMIN, {category.id}
+        )
     return CategoryResponse.from_category(category)
 
 
 @router.post("/fetch", status_code=HTTPStatus.ACCEPTED)
 def start_fetch(context: ContextDep, background_tasks: BackgroundTasks) -> MessageResponse:
-    background_tasks.add_task(context.fetch_runner.run, FetchTrigger.ADMIN)
+    token = context.fetch_runner.try_lock(FetchTrigger.ADMIN)
+    if token is None:
+        raise ConflictError("A fetch is already running.")
+    background_tasks.add_task(context.fetch_runner.run, FetchTrigger.ADMIN, token)
     return MessageResponse(message="Fetch started. Check the fetch logs for the result.")
 
 
