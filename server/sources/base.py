@@ -32,5 +32,5 @@ class CitationLookup(ABC):
     """A source of citation counts."""
 
     @abstractmethod
-    def citation_count(self, external_id: str) -> int | None:
-        """Return the paper's citation count, or None if the source does not know it."""
+    def citation_counts(self, external_ids: list[str]) -> dict[str, int]:
+        """Return the counts of the papers the source knows, keyed by paper ID."""

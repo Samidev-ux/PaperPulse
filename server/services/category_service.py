@@ -5,6 +5,7 @@ import re
 from server.domain.exceptions import ConflictError, InvalidInputError
 from server.models import Category
 from server.repositories.category_repository import CategoryRepository
+from server.services.text import unique_non_empty
 
 # arXiv codes look like cs.CL, stat.ML, q-bio.NC or astro-ph.
 ARXIV_CODE_PATTERN = re.compile(r"^[a-z-]+(\.[A-Za-z-]+)?$")
@@ -20,8 +21,8 @@ class CategoryService:
 
     def add_category(self, name: str, source_codes: list[str], keywords: list[str]) -> Category:
         clean_name = name.strip()
-        clean_codes = _unique_non_empty(source_codes)
-        clean_keywords = _unique_non_empty(keywords)
+        clean_codes = unique_non_empty(source_codes)
+        clean_keywords = unique_non_empty(keywords)
 
         self._validate(clean_name, clean_codes, clean_keywords)
         if self._categories.find_by_name(clean_name):
@@ -41,14 +42,3 @@ class CategoryService:
         invalid_codes = [code for code in codes if not ARXIV_CODE_PATTERN.fullmatch(code)]
         if invalid_codes:
             raise InvalidInputError(f"Invalid source code(s): {', '.join(invalid_codes)}.")
-
-
-def _unique_non_empty(values: list[str]) -> list[str]:
-    """Strip values, drop blanks and case-insensitive duplicates, keep the original order."""
-    seen: set[str] = set()
-    result: list[str] = []
-    for value in (item.strip() for item in values):
-        if value and value.lower() not in seen:
-            seen.add(value.lower())
-            result.append(value)
-    return result

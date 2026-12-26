@@ -3,10 +3,11 @@
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends
 
 from server.api.dependencies import (
     ContextDep,
+    PageDep,
     get_category_service,
     get_fetch_log_repository,
     get_source_service,
@@ -15,9 +16,11 @@ from server.api.dependencies import (
 from server.api.schemas.base import MessageResponse
 from server.api.schemas.categories import CategoryCreateRequest, CategoryResponse
 from server.api.schemas.fetch import FetchLogResponse
+from server.api.schemas.pagination import PageResponse, page_response
 from server.api.schemas.sources import SourceResponse, SourceUpdateRequest
 from server.domain.enums import FetchTrigger
 from server.domain.exceptions import ConflictError
+from server.domain.pagination import paginate
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.services.category_service import CategoryService
 from server.services.source_service import SourceService, SourceUpdate
@@ -28,17 +31,16 @@ SourceServiceDep = Annotated[SourceService, Depends(get_source_service)]
 CategoryServiceDep = Annotated[CategoryService, Depends(get_category_service)]
 FetchLogsDep = Annotated[FetchLogRepository, Depends(get_fetch_log_repository)]
 
-DEFAULT_LOG_LIMIT = 20
-MAX_LOG_LIMIT = 100
-
 
 @router.get("/sources")
-def list_sources(sources: SourceServiceDep) -> list[SourceResponse]:
-    return [SourceResponse.from_source(source) for source in sources.list_sources()]
+def list_sources(sources: SourceServiceDep, page: PageDep) -> PageResponse[SourceResponse]:
+    """List the external sources with their status."""
+    return page_response(paginate(sources.list_sources(), page), SourceResponse.from_source)
 
 
 @router.get("/sources/{source_id}")
 def get_source(source_id: int, sources: SourceServiceDep) -> SourceResponse:
+    """Show one source; the API key is masked."""
     return SourceResponse.from_source(sources.get_source(source_id))
 
 
@@ -46,6 +48,7 @@ def get_source(source_id: int, sources: SourceServiceDep) -> SourceResponse:
 def update_source(
     source_id: int, body: SourceUpdateRequest, sources: SourceServiceDep
 ) -> SourceResponse:
+    """Change a source's URL or API key, or turn it on or off."""
     update = SourceUpdate(api_key=body.api_key, base_url=body.base_url, is_active=body.is_active)
     return SourceResponse.from_source(sources.update_source(source_id, update))
 
@@ -57,6 +60,7 @@ def add_category(
     context: ContextDep,
     background_tasks: BackgroundTasks,
 ) -> CategoryResponse:
+    """Add a category and backfill its recent papers."""
     category = categories.add_category(body.name, body.source_codes, body.keywords)
     if category.source_codes:  # backfill; if a fetch is running, the next one covers it
         background_tasks.add_task(
@@ -67,6 +71,7 @@ def add_category(
 
 @router.post("/fetch", status_code=HTTPStatus.ACCEPTED)
 def start_fetch(context: ContextDep, background_tasks: BackgroundTasks) -> MessageResponse:
+    """Start a fetch in the background; 409 if one is running."""
     token = context.fetch_runner.try_lock(FetchTrigger.ADMIN)
     if token is None:
         raise ConflictError("A fetch is already running.")
@@ -75,8 +80,6 @@ def start_fetch(context: ContextDep, background_tasks: BackgroundTasks) -> Messa
 
 
 @router.get("/fetch-logs")
-def list_fetch_logs(
-    fetch_logs: FetchLogsDep,
-    limit: Annotated[int, Query(ge=1, le=MAX_LOG_LIMIT)] = DEFAULT_LOG_LIMIT,
-) -> list[FetchLogResponse]:
-    return [FetchLogResponse.from_log(log) for log in fetch_logs.list_recent(limit)]
+def list_fetch_logs(fetch_logs: FetchLogsDep, page: PageDep) -> PageResponse[FetchLogResponse]:
+    """List fetch runs, newest first."""
+    return page_response(fetch_logs.list_recent(page), FetchLogResponse.from_log)

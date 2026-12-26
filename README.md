@@ -16,25 +16,28 @@ The database is the single source of truth. A paper that already exists is skipp
 
 - Sign up, log in and log out, with Admin and User roles.
 - Users can view the paper categories.
+- Browse papers in a date range or in a category, and open a paper's details.
+- Keyword search on title and abstract, with date and category filters.
+- Sort by Most relevant (ratings, likes, citations and recency), Top rated, Most cited or Newest.
+- Like or dislike a paper, and rate it 1 to 5 stars with an optional review.
+- A reading list with Unread, Reading and Done status.
+- Every list is paged.
+- Alerts by followed category and keyword after each fetch, shown in the client and sent as one email digest. A paper alerts each user once, and unsent email is retried.
+- Admins are alerted when a source rejects its API key.
+- A three-line summary for each new paper, and an AI category when the rules cannot decide. Without `HF_API_TOKEN` in `.env`, or if the provider fails, the summary is the opening of the abstract.
 - Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
 - Admins can add a category; its last 7 days of papers are fetched straight away.
 - Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
 - Fetches run daily, at server start, and from "Fetch now". Only one runs at a time, and an interrupted fetch resumes.
 - Retries and error handling for source failures, and a 6-hour pause after 5 failed runs.
 - Admins can read the fetch logs.
-
-## Planned features
-
-Not built yet:
-
-- Browse papers by date and category, search, and sort.
-- Likes, ratings and a reading list.
-- Alerts by category and keyword, in the app and by email.
-- AI summaries and AI categories.
+- "New today" lists the papers PaperPulse stored today.
+- Alerts are emailed only after you verify your address (Alert settings); unread alerts are marked `*`.
+- SMTP login and STARTTLS are supported for a real mail server.
+- Citation counts are refreshed, and rule-based summaries are redone by AI when a token is set.
+- More than one server process can run against one database; only one fetches at a time.
 
 ## Categories and summaries
-
-Summaries and the AI step are planned; categories from source codes and keyword rules work today.
 
 A paper’s category comes from the source category code first, then from keyword rules. When neither decides, a small AI step may pick one category from the fixed list. If nothing decides, the paper is Uncategorised.
 
@@ -111,15 +114,22 @@ You need Git and Python 3.12 or newer. No database server is needed with SQLite.
    python -m client
    ```
 
+Email alerts go to an SMTP server on `localhost:1025`. To see them, run [MailHog](https://github.com/mailhog/MailHog) and open http://localhost:8025. Without it, alerts still show in the client and the email is retried later.
+
 Log in as admin with `admin@example.com` and the password you set, or sign up as a new user.
+### Demo without internet
+
+After step 4, run `python -m scripts.seed_demo` to add made-up sample papers, and set `SCHEDULER_ENABLED=false` in `.env`. Then start the server and client as above.
+
 API documentation is at http://localhost:8000/docs while the server runs.
 
-The server needs the internet and starts fetching papers as soon as it starts. The first fetch can take an hour or more, mainly because of citation lookups. For a quick run, log in as admin and deactivate Semantic Scholar, then restart the server.
+The server needs the internet and starts fetching papers as soon as it starts. Without a Semantic Scholar API key, citation lookups may be rate limited; missing counts are filled in on later runs.
 
 ## Development
 
 ```bash
-pytest                            # tests (no network needed)
+pytest                            # unit, API and system tests (no network needed)
+pytest --cov=server --cov=client   # with a coverage report
 ruff check . && ruff format --check .
 pre-commit install                 # run the checks on every commit
 mypy server client scripts tests
@@ -127,8 +137,10 @@ mypy server client scripts tests
 
 | Folder | Holds |
 | --- | --- |
+| `server/ai` | The AI interface, HuggingFace adapter, prompts and fallback |
 | `server/api` | Routers, request and response schemas, dependencies, error handlers |
 | `server/jobs` | The fetch scheduler |
+| `server/notifications` | Alert channels: console and email |
 | `server/services` | Business logic: auth, sources, categories, fetching, categorisation |
 | `server/repositories` | Database access only |
 | `server/models` | SQLAlchemy tables |
@@ -136,6 +148,7 @@ mypy server client scripts tests
 | `server/domain` | Enums, business rules and domain errors |
 | `server/core` | Settings, database, security, logging, clock |
 | `client` | Console menus and the API client |
+| `docs` | Design notes |
 | `scripts` | Seed script |
 | `migrations` | Alembic migrations |
 | `tests` | Unit tests and API tests |

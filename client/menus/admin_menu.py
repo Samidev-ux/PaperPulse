@@ -5,6 +5,7 @@ from typing import Any
 from client import console
 from client.api_client import ApiClient, JsonObject
 from client.menus.base import Menu, MenuOption, MenuResult, stay
+from client.menus.notification_menu import NotificationMenu
 
 _NEVER = "never"
 
@@ -24,6 +25,7 @@ class AdminMenu:
                 MenuOption("Add new category", stay(self._add_category)),
                 MenuOption("Fetch now", stay(self._fetch_now)),
                 MenuOption("View fetch logs", stay(self._show_fetch_logs)),
+                MenuOption("Notifications", stay(NotificationMenu(self._api).show)),
                 MenuOption("Logout", lambda: MenuResult.CLOSE),
             ],
             username=self._username,

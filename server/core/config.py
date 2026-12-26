@@ -34,9 +34,31 @@ class Settings(BaseSettings):
     fetch_max_pages_per_category: int = 40
     fetch_default_lookback_days: int = 7  # also the backfill for a new category
     fetch_overlap_days: int = 4
-    fetch_lock_minutes: int = 30
+    fetch_lock_seconds: int = 90  # renewed while a fetch runs
+    citation_refresh_per_run: int = 500
+    summary_refresh_per_run: int = 100
+    scheduler_enabled: bool = True  # false for an offline demo
     fetch_schedule_hour: int = 7  # UTC
     fetch_schedule_minute: int = 0
+
+    hf_api_token: str = ""  # empty: no AI, rules only
+    ai_model: str = "Qwen/Qwen2.5-7B-Instruct"
+    ai_timeout_seconds: float = 20.0
+    ai_failure_limit: int = 3
+    ai_max_calls_per_run: int = 200
+
+    smtp_host: str = "localhost"  # MailHog by default
+    smtp_port: int = 1025
+    smtp_sender: str = "alerts@paperpulse.local"
+    smtp_timeout_seconds: float = 10.0
+    smtp_username: str = ""  # empty: no login
+    smtp_password: str = ""
+    smtp_starttls: bool = False
+
+    relevance_weight_rating: float = 0.4
+    relevance_weight_likes: float = 0.2
+    relevance_weight_citations: float = 0.2
+    relevance_weight_recency: float = 0.2
 
     source_failure_limit: int = 5
     source_pause_hours: int = 6

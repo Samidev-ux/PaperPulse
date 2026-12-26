@@ -5,6 +5,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from server.ai.fallback import RuleBasedFallback
 from server.core.clock import utc_now
 from server.domain.enums import CategoryMethod, FetchStatus, FetchTrigger, SourceStatus
 from server.models import FetchCheckpoint, Paper, Source
@@ -59,7 +60,7 @@ class FakePaperSource(PaperSource):
 
 
 class FailingCitations(CitationLookup):
-    def citation_count(self, external_id: str) -> int | None:
+    def citation_counts(self, external_ids: list[str]) -> dict[str, int]:
         raise SourceUnavailableError("citations are down")
 
 
@@ -74,6 +75,7 @@ def build_service(
         checkpoints=CheckpointRepository(session),
         paper_source_factory=lambda _source: source,
         citations=CitationEnricher(citations),
+        ai=RuleBasedFallback(),
         settings=SETTINGS,
     )
 
@@ -161,7 +163,7 @@ class BrokenFirstPage(FakePaperSource):
 class RejectedCitations(CitationLookup):
     calls = 0
 
-    def citation_count(self, external_id: str) -> int | None:
+    def citation_counts(self, external_ids: list[str]) -> dict[str, int]:
         self.calls += 1
         raise SourceAuthError("HTTP 403")
 
@@ -185,7 +187,7 @@ def test_rejected_citation_key_is_reported_once(seeded: Session) -> None:
     lookup, failures = RejectedCitations(), []
     enricher = CitationEnricher(lookup, on_auth_failure=lambda: failures.append(True))
 
-    assert [enricher.citation_count("a"), enricher.citation_count("b")] == [0, 0]
+    assert [enricher.citation_counts(["a"]), enricher.citation_counts(["b"])] == [None, None]
     assert (lookup.calls, len(failures)) == (1, 1)
 
 
@@ -210,7 +212,7 @@ def test_interrupted_fetch_resumes_without_gaps_or_duplicates(seeded: Session) -
 
 def test_source_is_paused_after_repeated_failures(seeded: Session) -> None:
     down = FakePaperSource([], error=SourceUnavailableError("down"))
-    for _ in range(SETTINGS.source_failure_limit):
+    for _ in range(SETTINGS.breaker.failure_limit):
         build_service(seeded, down).run(FetchTrigger.SCHEDULER)
 
     assert build_service(seeded, down).run(FetchTrigger.SCHEDULER) == []

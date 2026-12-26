@@ -24,3 +24,7 @@ class LoginResponse(ApiModel):
     token: str
     role: Role
     username: str
+
+
+class VerifyEmailRequest(ApiModel):
+    code: str

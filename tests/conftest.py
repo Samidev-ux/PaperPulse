@@ -15,6 +15,7 @@ from server.core.database import Base, build_engine, build_session_factory
 from server.core.security import TokenService
 from server.domain.enums import Role
 from server.main import create_app
+from server.models import User
 from server.repositories.user_repository import UserRepository
 from server.services.auth_service import AuthService
 
@@ -34,6 +35,8 @@ def settings(tmp_path: Path) -> Settings:
         semantic_scholar_base_url="http://127.0.0.1:9/unreachable",
         http_max_retries=0,
         http_min_interval_seconds=0,
+        hf_api_token="",  # a developer's .env must not turn AI on
+        smtp_port=9,  # nothing listens, so no test sends real email
     )
 
 
@@ -59,12 +62,18 @@ def seeded(session: Session, settings: Settings, token_service: TokenService) ->
     auth = AuthService(UserRepository(session), token_service)
     auth.register("admin", ADMIN_EMAIL, ADMIN_PASSWORD, role=Role.ADMIN)
     auth.register("sami", USER_EMAIL, USER_PASSWORD)
+    for user in (session.get(User, 1), session.get(User, 2)):
+        assert user
+        user.email_verified = True
+    session.commit()
     return session
 
 
 @pytest.fixture
-def app(settings: Settings, seeded: Session) -> FastAPI:
-    return create_app(settings)
+def app(settings: Settings, seeded: Session) -> Iterator[FastAPI]:
+    application = create_app(settings)
+    yield application
+    application.state.context.session_factory.kw["bind"].dispose()
 
 
 @pytest.fixture
