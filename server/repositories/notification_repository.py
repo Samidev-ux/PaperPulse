@@ -1,9 +1,10 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
 from server.domain.pagination import Page, PageRequest
 from server.models import Notification, NotificationPreference, Paper
+from server.repositories.paging import query_page
 
 
 class NotificationRepository:
@@ -49,13 +50,9 @@ class NotificationRepository:
         self._session.commit()
 
     def list_for_user(self, user_id: int, request: PageRequest) -> Page[Notification]:
-        mine = Notification.user_id == user_id
-        total = self._session.scalar(select(func.count(Notification.id)).where(mine)) or 0
         statement = (
             select(Notification)
-            .where(mine)
+            .where(Notification.user_id == user_id)
             .order_by(Notification.id.desc())
-            .offset(request.offset)
-            .limit(request.page_size)
         )
-        return Page(list(self._session.scalars(statement)), total, request)
+        return query_page(self._session, statement, request)

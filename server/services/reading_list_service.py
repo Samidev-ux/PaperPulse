@@ -7,6 +7,7 @@ from server.domain.reading_rules import can_change
 from server.models import Paper, ReadingItem
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.reading_list_repository import ReadingListRepository
+from server.services.lookups import require_paper
 
 
 class ReadingListService:
@@ -15,8 +16,7 @@ class ReadingListService:
         self._papers = papers
 
     def save_paper(self, user_id: int, paper_id: int) -> None:
-        if not self._papers.exists_id(paper_id):
-            raise NotFoundError(f"Paper {paper_id} not found.")
+        require_paper(self._papers, paper_id)
         if self._items.find(user_id, paper_id):
             raise ConflictError("This paper is already on your reading list.")
         self._items.save(ReadingItem(user_id=user_id, paper_id=paper_id))

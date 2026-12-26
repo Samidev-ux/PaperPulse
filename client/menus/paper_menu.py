@@ -1,14 +1,20 @@
-"""Paper lists, the detail view and the reading list."""
+"""Paper lists: browsing, search and the reading list."""
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
 from client import console
 from client.api_client import ApiClient, ApiError, JsonObject
-from client.menus.base import Menu, MenuOption, MenuResult, stay
+from client.formatting import ask_status, paper_line
+from client.menus.paper_view import PaperView
+from server.domain.enums import PaperSort
 
-SORT_CHOICES = ["relevant", "top_rated", "most_cited", "newest"]
-STATUS_CHOICES = ["UNREAD", "READING", "DONE"]
+SORT_LABELS = {
+    PaperSort.RELEVANT: "Most relevant",
+    PaperSort.TOP_RATED: "Top rated",
+    PaperSort.MOST_CITED: "Most cited",
+    PaperSort.NEWEST: "Newest",
+}
 _NEXT, _PREVIOUS = "n", "p"
 
 
@@ -35,37 +41,40 @@ class PaperMenu:
         if not keyword:
             console.show_error("Please enter a keyword.")
             return
-        filters: JsonObject = {"q": keyword}
-        if console.ask("Filter by date? (y/n)").lower() == "y":
-            dates = _ask_date_range()
-            if dates is None:
-                return
-            filters.update(dates)
-        if console.ask("Filter by category? (y/n)").lower() == "y":
-            category_id = self._ask_category()
-            if category_id is None:
-                return
-            filters["categoryId"] = category_id
-        self._browse(filters)
+        filters = self._ask_search_filters()
+        if filters is not None:
+            self._browse({"q": keyword, **filters})
 
     def reading_list(self) -> None:
-        console.show_message("Status filter: 0. All  1. Unread  2. Reading  3. Done")
-        choice = console.ask_int("Choose")
-        filters: JsonObject = {}
-        if choice and 1 <= choice <= len(STATUS_CHOICES):
-            filters["status"] = STATUS_CHOICES[choice - 1]
+        console.show_message("Filter by status (Enter a number, or 0 for all):")
+        status = ask_status("Choose")
+        filters: JsonObject = {"status": status} if status else {}
 
-        def show(item: JsonObject) -> str:
+        def line(item: JsonObject) -> str:
             return f"{item['paperId']}. [{item['status']}] {item['title']}"
 
-        self._page_through(lambda page: self._api.list_reading_list(page, filters), show)
+        self._page_through(lambda page: self._api.list_reading_list(page, filters), line)
+
+    def _ask_search_filters(self) -> JsonObject | None:
+        """The optional date and category filters. None if an answer was invalid."""
+        filters: JsonObject = {}
+        if console.confirm("Filter by date?"):
+            dates = _ask_date_range()
+            if dates is None:
+                return None
+            filters.update(dates)
+        if console.confirm("Filter by category?"):
+            category_id = self._ask_category()
+            if category_id is None:
+                return None
+            filters["categoryId"] = category_id
+        return filters
 
     def _browse(self, filters: JsonObject) -> None:
-        console.show_message("Sort: 1. Most relevant  2. Top rated  3. Most cited  4. Newest")
-        choice = console.ask("Choose (Enter for Most relevant)")
-        if choice in {"2", "3", "4"}:
-            filters = {**filters, "sort": SORT_CHOICES[int(choice) - 1]}
-        self._page_through(lambda page: self._api.search_papers(page, filters), _paper_line)
+        sort = _ask_sort()
+        self._page_through(
+            lambda page: self._api.search_papers(page, {**filters, "sort": sort}), paper_line
+        )
 
     def _page_through(
         self, load: Callable[[int], JsonObject], show: Callable[[JsonObject], str]
@@ -91,52 +100,26 @@ class PaperMenu:
                 return
 
     def _open(self, paper_id: int) -> None:
-        def view() -> None:
-            _show_detail(self._api.get_paper(paper_id))
-
-        def react(kind: str) -> None:
-            console.show_message(self._api.react(paper_id, kind)["message"])
-
-        def rate() -> None:
-            stars = console.ask_int("Stars (1-5)")
-            if stars is None:
-                return
-            review = console.ask("Short review (optional)")
-            console.show_message(self._api.rate(paper_id, stars, review)["message"])
-
-        def save() -> None:
-            console.show_message(self._api.save_paper(paper_id)["message"])
-
-        def change_status() -> None:
-            console.show_message("New status: 1. Unread  2. Reading  3. Done")
-            choice = console.ask_int("Choose")
-            if choice is None or not 1 <= choice <= len(STATUS_CHOICES):
-                return
-            status = STATUS_CHOICES[choice - 1]
-            console.show_message(self._api.change_status(paper_id, status)["message"])
-
         try:
-            view()
+            PaperView(self._api, paper_id).run()
         except ApiError as error:  # an unknown ID: report it and stay on the list
             console.show_error(str(error))
-            return
-        Menu(
-            f"Paper {paper_id}",
-            [
-                MenuOption("Show details", stay(view)),
-                MenuOption("Like", stay(lambda: react("LIKE"))),
-                MenuOption("Dislike", stay(lambda: react("DISLIKE"))),
-                MenuOption("Rate", stay(rate)),
-                MenuOption("Save to reading list", stay(save)),
-                MenuOption("Change reading status", stay(change_status)),
-                MenuOption("Back", lambda: MenuResult.CLOSE),
-            ],
-        ).run()
 
     def _ask_category(self) -> int | None:
         for category in self._api.list_categories():
             console.show_message(f"{category['categoryId']}. {category['name']}")
         return console.ask_int("Category ID")
+
+
+def _ask_sort() -> PaperSort:
+    """Enter, or anything not listed, keeps the first order."""
+    orders = list(SORT_LABELS)
+    for number, order in enumerate(orders, start=1):
+        console.show_message(f"{number}. {SORT_LABELS[order]}")
+    choice = console.ask(f"Sort by (Enter for {SORT_LABELS[orders[0]]})")
+    if choice.isdigit() and 1 <= int(choice) <= len(orders):
+        return orders[int(choice) - 1]
+    return orders[0]
 
 
 def _ask_date_range() -> JsonObject | None:
@@ -147,26 +130,3 @@ def _ask_date_range() -> JsonObject | None:
         console.show_error("Please enter dates as YYYY-MM-DD.")
         return None
     return {"from": start.isoformat(), "to": end.isoformat()}
-
-
-def _paper_line(paper: JsonObject) -> str:
-    stars = paper["averageStars"] or "-"
-    return (
-        f"{paper['paperId']}. {paper['title']}\n"
-        f"    {paper['category']} | {paper['publishedAt'][:10]} | cited {paper['citationCount']}"
-        f" | stars {stars} | likes {paper['likes']}"
-    )
-
-
-def _show_detail(paper: JsonObject) -> None:
-    console.show_message(f"\n{_paper_line(paper)}")
-    console.show_message(f"Authors: {', '.join(paper['authors'])}")
-    console.show_message(f"Link:    {paper['paperUrl']}")
-    console.show_message(f"\nSummary:\n{paper['summary']}")
-    console.show_message(f"\nAbstract:\n{paper['abstract']}\n")
-    console.show_message(
-        f"Your rating: {paper['myStars'] or '-'}  Your reaction: {paper['myReaction'] or '-'}"
-        f"  Reading status: {paper['readingStatus'] or 'not saved'}"
-    )
-    if paper["myReview"]:
-        console.show_message(f"Your review: {paper['myReview']}")

@@ -2,12 +2,12 @@
 
 from server.core.clock import utc_now
 from server.domain.enums import ReactionKind
-from server.domain.exceptions import InvalidInputError, NotFoundError
+from server.domain.exceptions import InvalidInputError
+from server.domain.rating_rules import MAX_STARS, MIN_STARS, REVIEW_MAX_LENGTH
 from server.models import Rating, Reaction
-from server.models.feedback import REVIEW_MAX_LENGTH
 from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.paper_repository import PaperRepository
-from server.services.relevance import MAX_STARS, MIN_STARS
+from server.services.lookups import require_paper
 
 
 class FeedbackService:
@@ -21,7 +21,7 @@ class FeedbackService:
         text = (review or "").strip() or None
         if text and len(text) > REVIEW_MAX_LENGTH:
             raise InvalidInputError(f"A review is at most {REVIEW_MAX_LENGTH} characters.")
-        self._require_paper(paper_id)
+        require_paper(self._papers, paper_id)
 
         rating = self._feedback.find_rating(user_id, paper_id) or Rating(
             user_id=user_id, paper_id=paper_id
@@ -30,13 +30,9 @@ class FeedbackService:
         self._feedback.save(rating)
 
     def react(self, user_id: int, paper_id: int, kind: ReactionKind) -> None:
-        self._require_paper(paper_id)
+        require_paper(self._papers, paper_id)
         reaction = self._feedback.find_reaction(user_id, paper_id) or Reaction(
             user_id=user_id, paper_id=paper_id
         )
         reaction.kind = kind
         self._feedback.save(reaction)
-
-    def _require_paper(self, paper_id: int) -> None:
-        if not self._papers.exists_id(paper_id):
-            raise NotFoundError(f"Paper {paper_id} not found.")

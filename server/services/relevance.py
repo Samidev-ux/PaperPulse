@@ -6,10 +6,10 @@ from datetime import datetime
 
 from server.core.clock import as_utc
 from server.domain.paper_stats import PaperStats
+from server.domain.rating_rules import MAX_STARS, MIN_STARS
 
 NEUTRAL_STARS = 3.0
 NEUTRAL_WEIGHT = 5  # ratings needed before a paper's own average outweighs the neutral one
-MIN_STARS, MAX_STARS = 1, 5
 RECENCY_SCALE_DAYS = 30
 SECONDS_PER_DAY = 86_400
 
