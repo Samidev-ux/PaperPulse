@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 
+from server.ai.fallback import RuleBasedFallback
 from server.core.clock import as_utc, utc_now
 from server.domain.enums import PaperSort, ReactionKind, ReadingStatus
 from server.domain.exceptions import InvalidInputError, NotFoundError
@@ -32,6 +33,12 @@ class PaperDetail:
     my_review: str | None
     my_reaction: ReactionKind | None
     reading_status: ReadingStatus | None
+
+    @property
+    def summary_text(self) -> str:
+        """The stored summary; papers fetched before summaries existed get the fallback."""
+        paper = self.summary.paper
+        return paper.ai_summary or RuleBasedFallback().summarize(paper.title, paper.abstract)
 
 
 class PaperService:

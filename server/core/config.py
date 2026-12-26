@@ -38,6 +38,12 @@ class Settings(BaseSettings):
     fetch_schedule_hour: int = 7  # UTC
     fetch_schedule_minute: int = 0
 
+    hf_api_token: str = ""  # empty: no AI, rules only
+    ai_model: str = "Qwen/Qwen2.5-7B-Instruct"
+    ai_timeout_seconds: float = 20.0
+    ai_failure_limit: int = 3
+    ai_max_calls_per_run: int = 200
+
     smtp_host: str = "localhost"  # MailHog by default
     smtp_port: int = 1025
     smtp_sender: str = "alerts@paperpulse.local"

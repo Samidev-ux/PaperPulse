@@ -162,7 +162,8 @@ def _show_detail(paper: JsonObject) -> None:
     console.show_message(f"\n{_paper_line(paper)}")
     console.show_message(f"Authors: {', '.join(paper['authors'])}")
     console.show_message(f"Link:    {paper['paperUrl']}")
-    console.show_message(f"\n{paper['abstract']}\n")
+    console.show_message(f"\nSummary:\n{paper['summary']}")
+    console.show_message(f"\nAbstract:\n{paper['abstract']}\n")
     console.show_message(
         f"Your rating: {paper['myStars'] or '-'}  Your reaction: {paper['myReaction'] or '-'}"
         f"  Reading status: {paper['readingStatus'] or 'not saved'}"

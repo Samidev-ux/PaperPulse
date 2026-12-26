@@ -6,6 +6,7 @@ from datetime import timedelta
 import httpx
 from sqlalchemy.orm import Session, sessionmaker
 
+from server.ai.factory import build_ai_service
 from server.core.config import Settings
 from server.domain.enums import FetchTrigger, SourceKind, SourceStatus
 from server.notifications.channels import ConsoleChannel, EmailChannel
@@ -94,6 +95,7 @@ class FetchRunner:
                 checkpoints=CheckpointRepository(session),
                 paper_source_factory=registry.paper_source,
                 citations=self._citation_enricher(sources, registry),
+                ai=build_ai_service(self._settings),
                 settings=self._fetch_settings(),
             )
             rejected_before = _rejected_sources(sources)
