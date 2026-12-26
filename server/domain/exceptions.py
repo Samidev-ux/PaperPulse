@@ -5,6 +5,10 @@ class DomainError(Exception):
     """Base class for every expected, user-facing error."""
 
 
+class DeliveryError(DomainError):
+    """An outside service needed for the request did not accept it."""
+
+
 class NotFoundError(DomainError):
     """The requested record does not exist."""
 

@@ -6,6 +6,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from server.repositories.sql_functions import register_sqlite_functions
+
 SQLITE_PREFIX = "sqlite"
 
 
@@ -15,8 +17,11 @@ class Base(DeclarativeBase):
 
 def build_engine(database_url: str) -> Engine:
     """Create an engine; SQLite needs cross-thread access for the background fetch."""
-    connect_args = {"check_same_thread": False} if database_url.startswith(SQLITE_PREFIX) else {}
-    return create_engine(database_url, connect_args=connect_args)
+    if not database_url.startswith(SQLITE_PREFIX):
+        return create_engine(database_url)
+    engine = create_engine(database_url, connect_args={"check_same_thread": False})
+    register_sqlite_functions(engine)
+    return engine
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:

@@ -9,7 +9,8 @@ and `INotificationChannel`. A new source, model or channel is a new class plus o
 
 ## Fetch reliability
 
-- One fetch at a time: a single lock row, taken with one `UPDATE`, renewed before each page.
+- One fetch at a time, across processes: a single lock row, taken with one `UPDATE` and renewed
+  by a heartbeat while the fetch runs. A dead process stops renewing, so the lock frees itself.
 - Each page and its checkpoint are committed together, so a restart carries on from there.
 - The unique arXiv ID makes saving the same paper twice harmless.
 - The window moves only when a category finishes with nothing skipped. It overlaps by 4 days
@@ -21,8 +22,12 @@ and `INotificationChannel`. A new source, model or channel is a new class plus o
 AI writes summaries and picks a category only when the rules cannot. Its answers are validated;
 anything unusable falls back to rules. Calls are limited per run.
 
-## Trade-offs
+## Ranking and lookups
 
-- Sorting ranks all matches in memory: simple, and enough for thousands of papers.
-- One server process is assumed; startup recovery releases the fetch lock.
-- Email addresses are not verified and SMTP has no login, so it is meant for a local mail server.
+- Sort orders, including the relevance score, are computed by the database.
+- Citations use Semantic Scholar's batch endpoint, and the longest-unchecked counts are refreshed.
+- Summaries written by rules are redone by AI on later runs.
+
+## Email
+
+Alerts are emailed only to verified addresses. SMTP login and STARTTLS are optional settings.

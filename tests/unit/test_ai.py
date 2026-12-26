@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from server.ai.base import AIError, IAIService
+from server.ai.base import AIError, IAIService, Summary
 from server.ai.fallback import RuleBasedFallback
 from server.ai.huggingface_adapter import HuggingFaceAdapter
 from server.ai.resilient import ResilientAIService
@@ -21,7 +21,7 @@ class FakeClient:
 class DownService(IAIService):
     calls = 0
 
-    def summarize(self, title: str, abstract: str) -> str:
+    def summarize(self, title: str, abstract: str) -> Summary:
         self.calls += 1
         raise AIError("down")
 
@@ -35,7 +35,8 @@ def adapter(reply: str) -> HuggingFaceAdapter:
 
 def test_summary_is_read_from_fenced_json() -> None:
     reply = '```json\n{"problem": "P.", "approach": "A.", "result": "R."}\n```'
-    assert adapter(reply).summarize("t", "a") == "Problem: P.\nApproach: A.\nResult: R."
+    expected = Summary("Problem: P.\nApproach: A.\nResult: R.", by_ai=True)
+    assert adapter(reply).summarize("t", "a") == expected
 
 
 @pytest.mark.parametrize("reply", ["not json", "[1]", '{"problem": "only"}'])
@@ -50,14 +51,15 @@ def test_unknown_category_is_an_error() -> None:
 
 
 def test_fallback_takes_the_first_three_sentences() -> None:
-    assert RuleBasedFallback().summarize("t", "One. Two. Three. Four.") == "One.\nTwo.\nThree."
+    summary = RuleBasedFallback().summarize("t", "One. Two. Three. Four.")
+    assert summary == Summary("One.\nTwo.\nThree.", by_ai=False)
 
 
 def test_provider_is_not_called_again_after_repeated_failures() -> None:
     down = DownService()
     service = ResilientAIService(down, RuleBasedFallback(), failure_limit=2, call_limit=10)
 
-    answers = [service.summarize("t", "Short.") for _ in range(5)]
+    answers = [service.summarize("t", "Short.").text for _ in range(5)]
 
     assert answers == ["Short."] * 5
     assert down.calls == 2

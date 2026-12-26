@@ -1,49 +1,10 @@
-from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
-from typing import Any
-
-from sqlalchemy import ColumnElement, case, func, or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from server.ai.base import Summary
 from server.core.clock import utc_now
-from server.domain.enums import ReactionKind
-from server.domain.paper_stats import PaperStats
-from server.models import Paper, Rating, Reaction
-
-
-@dataclass(frozen=True)
-class PaperFilter:
-    """What to narrow a paper list by. None means no restriction. Dates are UTC, inclusive."""
-
-    keyword: str | None = None
-    date_from: date | None = None
-    date_to: date | None = None
-    category_id: int | None = None
-    paper_id: int | None = None
-
-    def conditions(self) -> list[ColumnElement[bool]]:
-        found: list[ColumnElement[bool]] = []
-        if self.keyword and self.keyword.strip():
-            text = self.keyword.strip().lower()
-            found.append(
-                or_(
-                    func.lower(Paper.title).contains(text, autoescape=True),
-                    func.lower(Paper.abstract).contains(text, autoescape=True),
-                )
-            )
-        if self.date_from:
-            found.append(Paper.published_at >= _start_of(self.date_from))
-        if self.date_to:
-            found.append(Paper.published_at < _start_of(self.date_to + timedelta(days=1)))
-        if self.category_id is not None:
-            found.append(Paper.category_id == self.category_id)
-        if self.paper_id is not None:
-            found.append(Paper.id == self.paper_id)
-        return found
-
-
-def _start_of(day: date) -> datetime:
-    return datetime.combine(day, time.min, tzinfo=UTC)
+from server.domain.category_decision import CategoryDecision
+from server.models import Paper
 
 
 class PaperRepository:
@@ -65,56 +26,37 @@ class PaperRepository:
         statement = select(Paper).where(Paper.id.in_(paper_ids))
         return {paper.id: paper for paper in self._session.scalars(statement)}
 
-    def stats(self, criteria: PaperFilter) -> list[PaperStats]:
-        """The ranking numbers of every matching paper."""
-        ratings = (
-            select(
-                Rating.paper_id,
-                func.sum(Rating.stars).label("stars_total"),
-                func.count(Rating.id).label("ratings"),
-            )
-            .group_by(Rating.paper_id)
-            .subquery()
-        )
-
-        def count_of(kind: ReactionKind) -> ColumnElement[Any]:
-            return func.sum(case((Reaction.kind == kind, 1), else_=0))
-
-        reactions = (
-            select(
-                Reaction.paper_id,
-                count_of(ReactionKind.LIKE).label("likes"),
-                count_of(ReactionKind.DISLIKE).label("dislikes"),
-            )
-            .group_by(Reaction.paper_id)
-            .subquery()
-        )
-        statement = (
-            select(
-                Paper.id,
-                Paper.published_at,
-                Paper.citation_count,
-                func.coalesce(ratings.c.stars_total, 0),
-                func.coalesce(ratings.c.ratings, 0),
-                func.coalesce(reactions.c.likes, 0),
-                func.coalesce(reactions.c.dislikes, 0),
-            )
-            .outerjoin(ratings, ratings.c.paper_id == Paper.id)
-            .outerjoin(reactions, reactions.c.paper_id == Paper.id)
-            .where(*criteria.conditions())
-        )
-        return [PaperStats(*row) for row in self._session.execute(statement)]
-
-    def uncited(self, limit: int) -> list[Paper]:
+    def least_recently_cited(self, limit: int) -> list[Paper]:
         statement = (
             select(Paper)
-            .where(Paper.citation_count == 0)
             .order_by(Paper.citations_checked_at.asc().nulls_first(), Paper.id)
             .limit(limit)
         )
         return list(self._session.scalars(statement))
 
-    def set_citations(self, paper: Paper, count: int) -> None:
-        paper.citation_count = count
-        paper.citations_checked_at = utc_now()
+    def set_citations(self, papers: list[Paper], counts: dict[str, int]) -> None:
+        """Record a lookup. A paper the source does not know keeps its count."""
+        now = utc_now()
+        for paper in papers:
+            paper.citation_count = counts.get(paper.external_id, paper.citation_count)
+            paper.citations_checked_at = now
+        self._session.commit()
+
+    def awaiting_ai_summary(self, limit: int) -> list[Paper]:
+        statement = (
+            select(Paper)
+            .where(Paper.summary_by_ai.is_(False))
+            .order_by(Paper.summary_tried_at.asc().nulls_first(), Paper.id.desc())
+            .limit(limit)
+        )
+        return list(self._session.scalars(statement))
+
+    def record_summary_attempt(
+        self, paper: Paper, summary: Summary, decision: CategoryDecision | None
+    ) -> None:
+        paper.summary_tried_at = utc_now()
+        if summary.by_ai:
+            paper.ai_summary, paper.summary_by_ai = summary.text, True
+        if decision and decision.category_id:
+            paper.category_id, paper.category_method = decision.category_id, decision.method
         self._session.commit()

@@ -59,8 +59,6 @@ class FakeApis:
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 url = urlparse(self.path)
-                if url.path.startswith("/paper/"):
-                    return self._reply(200, json.dumps({"citationCount": 3}))
                 query = parse_qs(url.query)
                 start = int(query["start"][0])
                 apis.before_reply()
@@ -69,6 +67,11 @@ class FakeApis:
                     return self._reply(status, "")
                 size = int(query["max_results"][0])
                 return self._reply(200, apis._feed(query["search_query"][0], start, size))
+
+            def do_POST(self) -> None:  # the citation batch lookup
+                length = int(self.headers["Content-Length"])
+                asked = json.loads(self.rfile.read(length))["ids"]
+                self._reply(200, json.dumps([{"citationCount": 3} for _ in asked]))
 
             def _reply(self, status: int, body: str) -> None:
                 self.send_response(status)
@@ -97,9 +100,10 @@ class MailSink:
                         self.wfile.write(b"354 go\r\n")
                         body = iter(self.rfile.readline, b".\r\n")
                         sink.messages.append(b"".join(body).decode())
-                    self.wfile.write(b"250 ok\r\n")
                     if command == b"QUIT":
+                        self.wfile.write(b"221 bye\r\n")
                         return
+                    self.wfile.write(b"250 ok\r\n")
 
         self._server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True

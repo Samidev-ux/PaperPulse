@@ -20,7 +20,7 @@ from server.api.schemas.papers import (
     ReactionRequest,
 )
 from server.domain.enums import PaperSort
-from server.repositories.paper_repository import PaperFilter
+from server.repositories.paper_search import PaperFilter
 from server.services.feedback_service import FeedbackService
 from server.services.paper_service import PaperService
 
@@ -39,12 +39,17 @@ def search_papers(
     keyword: Annotated[str | None, Query(alias="q", max_length=100)] = None,
     date_from: Annotated[date | None, Query(alias="from")] = None,
     date_to: Annotated[date | None, Query(alias="to")] = None,
+    added_on: Annotated[date | None, Query(alias="addedOn")] = None,
     category_id: Annotated[int | None, Query(alias="categoryId")] = None,
     sort: PaperSort = PaperSort.RELEVANT,
 ) -> PageResponse[PaperResponse]:
     """Browse or search papers with filters and a sort order."""
     criteria = PaperFilter(
-        keyword=keyword, date_from=date_from, date_to=date_to, category_id=category_id
+        keyword=keyword,
+        date_from=date_from,
+        date_to=date_to,
+        added_on=added_on,
+        category_id=category_id,
     )
     return page_response(papers.search(criteria, sort, page), PaperResponse.from_summary)
 

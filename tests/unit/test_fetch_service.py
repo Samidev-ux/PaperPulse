@@ -60,7 +60,7 @@ class FakePaperSource(PaperSource):
 
 
 class FailingCitations(CitationLookup):
-    def citation_count(self, external_id: str) -> int | None:
+    def citation_counts(self, external_ids: list[str]) -> dict[str, int]:
         raise SourceUnavailableError("citations are down")
 
 
@@ -163,7 +163,7 @@ class BrokenFirstPage(FakePaperSource):
 class RejectedCitations(CitationLookup):
     calls = 0
 
-    def citation_count(self, external_id: str) -> int | None:
+    def citation_counts(self, external_ids: list[str]) -> dict[str, int]:
         self.calls += 1
         raise SourceAuthError("HTTP 403")
 
@@ -187,7 +187,7 @@ def test_rejected_citation_key_is_reported_once(seeded: Session) -> None:
     lookup, failures = RejectedCitations(), []
     enricher = CitationEnricher(lookup, on_auth_failure=lambda: failures.append(True))
 
-    assert [enricher.citation_count("a"), enricher.citation_count("b")] == [0, 0]
+    assert [enricher.citation_counts(["a"]), enricher.citation_counts(["b"])] == [None, None]
     assert (lookup.calls, len(failures)) == (1, 1)
 
 

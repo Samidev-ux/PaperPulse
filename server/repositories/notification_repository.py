@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
@@ -56,3 +56,16 @@ class NotificationRepository:
             .order_by(Notification.id.desc())
         )
         return query_page(self._session, statement, request)
+
+    def mark_read(self, user_id: int, notification_ids: list[int]) -> None:
+        """Mark the user's own alerts as read; other people's IDs are ignored."""
+        self._session.execute(
+            update(Notification)
+            .where(
+                Notification.user_id == user_id,
+                Notification.id.in_(notification_ids),
+                Notification.read_at.is_(None),
+            )
+            .values(read_at=utc_now())
+        )
+        self._session.commit()

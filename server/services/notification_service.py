@@ -29,20 +29,24 @@ class NotificationService:
         papers = self._notifications.unchecked_papers()
         alerts: list[Notification] = []
         for preference in preferences:
+            user = self._users.get(preference.user_id)
+            if user is None:
+                continue
+            # An unverified address gets no email, only the alert in the client.
+            by_email = preference.email_enabled and user.email_verified
             mine = [
-                _alert(preference, paper, reason)
+                _alert(user.id, paper, reason, by_email)
                 for paper in papers
                 if (reason := _match_reason(preference, paper))
             ]
-            user = self._users.get(preference.user_id)
-            if user and mine:
+            if mine:
                 self._console.send(user, [alert.message for alert in mine])
             alerts.extend(mine)
         self._notifications.add_alerts(alerts, papers)
 
     def notify_admins(self, message: str) -> None:
         alerts = [
-            Notification(user_id=admin.id, message=message, email_pending=True)
+            Notification(user_id=admin.id, message=message, email_pending=admin.email_verified)
             for admin in self._users.list_by_role(Role.ADMIN)
         ]
         self._notifications.add_alerts(alerts, [])
@@ -63,10 +67,10 @@ def _match_reason(preference: NotificationPreference, paper: Paper) -> str | Non
     return "followed category" if paper.category_id in preference.category_ids else None
 
 
-def _alert(preference: NotificationPreference, paper: Paper, reason: str) -> Notification:
+def _alert(user_id: int, paper: Paper, reason: str, by_email: bool) -> Notification:
     return Notification(
-        user_id=preference.user_id,
+        user_id=user_id,
         paper_id=paper.id,
         message=f"[{reason}] {paper.title}"[:MESSAGE_MAX_LENGTH],
-        email_pending=preference.email_enabled,
+        email_pending=by_email,
     )

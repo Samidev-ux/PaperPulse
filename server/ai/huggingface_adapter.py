@@ -5,7 +5,7 @@ from typing import Any
 
 from huggingface_hub import InferenceClient
 
-from server.ai.base import AIError, IAIService
+from server.ai.base import AIError, IAIService, Summary
 from server.ai.prompts import CATEGORY_PROMPT, SUMMARY_PROMPT, paper_text
 
 SUMMARY_KEYS = ("problem", "approach", "result")
@@ -17,14 +17,13 @@ class HuggingFaceAdapter(IAIService):
         self._client = client
         self._model = model
 
-    def summarize(self, title: str, abstract: str) -> str:
+    def summarize(self, title: str, abstract: str) -> Summary:
         answer = self._ask(SUMMARY_PROMPT, paper_text(title, abstract))
         lines = [str(answer.get(key, "")).strip() for key in SUMMARY_KEYS]
         if not all(lines):
             raise AIError("The summary is missing a part.")
-        return "\n".join(
-            f"{key.title()}: {line}" for key, line in zip(SUMMARY_KEYS, lines, strict=True)
-        )
+        parts = zip(SUMMARY_KEYS, lines, strict=True)
+        return Summary("\n".join(f"{key.title()}: {line}" for key, line in parts), by_ai=True)
 
     def choose_category(self, title: str, abstract: str, categories: list[str]) -> str | None:
         question = f"Categories: {', '.join(categories)}\n{paper_text(title, abstract)}"

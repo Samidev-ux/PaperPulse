@@ -20,17 +20,10 @@ class FetchLogRepository:
         return log
 
     def finish(
-        self,
-        log: FetchLog,
-        status: FetchStatus,
-        papers_added: int,
-        papers_skipped: int,
-        error_message: str | None = None,
+        self, log: FetchLog, status: FetchStatus, error_message: str | None = None
     ) -> FetchLog:
         log.status = status
         log.finished_at = utc_now()
-        log.papers_added = papers_added
-        log.papers_skipped = papers_skipped
         log.error_message = error_message
         self._session.commit()
         return log

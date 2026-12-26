@@ -14,22 +14,26 @@ from server.core.security import TokenClaims, TokenService
 from server.domain.enums import Role
 from server.domain.exceptions import AuthenticationError, PermissionDeniedError
 from server.domain.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, PageRequest
+from server.domain.ranking import RelevanceWeights
+from server.notifications.factory import build_mailer
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.repositories.notification_repository import NotificationRepository
 from server.repositories.paper_repository import PaperRepository
+from server.repositories.paper_search import PaperSearch
+from server.repositories.ranking import RelevanceScorer
 from server.repositories.reading_list_repository import ReadingListRepository
 from server.repositories.source_repository import SourceRepository
 from server.repositories.user_repository import UserRepository
 from server.services.auth_service import AuthService
 from server.services.category_service import CategoryService
+from server.services.email_verification_service import EmailVerificationService
 from server.services.feedback_service import FeedbackService
 from server.services.fetch_runner import FetchRunner
 from server.services.paper_service import PaperService
 from server.services.preference_service import PreferenceService
 from server.services.reading_list_service import ReadingListService
-from server.services.relevance import RelevanceScorer, RelevanceWeights
 from server.services.source_service import SourceService
 
 
@@ -117,7 +121,7 @@ def get_paper_service(session: SessionDep, context: ContextDep) -> PaperService:
         categories=CategoryRepository(session),
         feedback=FeedbackRepository(session),
         reading_list=ReadingListRepository(session),
-        scorer=RelevanceScorer(weights),
+        search=PaperSearch(session, RelevanceScorer(weights)),
     )
 
 
@@ -135,3 +139,9 @@ def get_notification_repository(session: SessionDep) -> NotificationRepository:
 
 def get_preference_service(session: SessionDep) -> PreferenceService:
     return PreferenceService(NotificationRepository(session), CategoryRepository(session))
+
+
+def get_email_verification_service(
+    session: SessionDep, context: ContextDep
+) -> EmailVerificationService:
+    return EmailVerificationService(UserRepository(session), build_mailer(context.settings))

@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from server.ai.base import AIError, IAIService
+from server.ai.base import AIError, IAIService, Summary
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ class ResilientAIService(IAIService):
         self._calls_left = call_limit
         self._failures_in_a_row = 0
 
-    def summarize(self, title: str, abstract: str) -> str:
+    def summarize(self, title: str, abstract: str) -> Summary:
         return self._attempt(
             lambda: self._primary.summarize(title, abstract),
             lambda: self._fallback.summarize(title, abstract),

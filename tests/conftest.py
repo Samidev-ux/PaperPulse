@@ -15,6 +15,7 @@ from server.core.database import Base, build_engine, build_session_factory
 from server.core.security import TokenService
 from server.domain.enums import Role
 from server.main import create_app
+from server.models import User
 from server.repositories.user_repository import UserRepository
 from server.services.auth_service import AuthService
 
@@ -61,6 +62,10 @@ def seeded(session: Session, settings: Settings, token_service: TokenService) ->
     auth = AuthService(UserRepository(session), token_service)
     auth.register("admin", ADMIN_EMAIL, ADMIN_PASSWORD, role=Role.ADMIN)
     auth.register("sami", USER_EMAIL, USER_PASSWORD)
+    for user in (session.get(User, 1), session.get(User, 2)):
+        assert user
+        user.email_verified = True
+    session.commit()
     return session
 
 
