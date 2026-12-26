@@ -36,6 +36,7 @@ class PaperResponse(ApiModel):
 class PaperDetailResponse(PaperResponse):
     authors: list[str]
     abstract: str
+    summary: str
     paper_url: str
     my_stars: int | None
     my_review: str | None
@@ -49,6 +50,7 @@ class PaperDetailResponse(PaperResponse):
             **PaperResponse.from_summary(detail.summary).model_dump(),
             authors=paper.authors,
             abstract=paper.abstract,
+            summary=detail.summary_text,
             paper_url=paper.paper_url,
             my_stars=detail.my_stars,
             my_review=detail.my_review,

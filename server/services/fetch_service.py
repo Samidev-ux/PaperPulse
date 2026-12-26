@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from server.ai.base import IAIService
 from server.core.clock import as_utc, utc_now
 from server.domain.enums import (
     CheckpointStatus,
@@ -19,8 +20,8 @@ from server.repositories.checkpoint_repository import CheckpointRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.source_repository import SourceRepository
-from server.services.category_engine import CategoryEngine
 from server.services.citation_enricher import CitationEnricher
+from server.services.paper_classifier import PaperClassifier
 from server.sources.base import FetchedPaper, PaperSource
 from server.sources.errors import (
     SourceAuthError,
@@ -49,7 +50,7 @@ class _SourceRun:
 
     source: Source
     paper_source: PaperSource
-    engine: CategoryEngine
+    classifier: PaperClassifier
     heartbeat: Callable[[], None]
     added: int = 0
     skipped: int = 0
@@ -69,6 +70,7 @@ class FetchService:
         checkpoints: CheckpointRepository,
         paper_source_factory: PaperSourceFactory,
         citations: CitationEnricher,
+        ai: IAIService,
         settings: FetchSettings,
     ) -> None:
         self._sources = sources
@@ -78,6 +80,7 @@ class FetchService:
         self._checkpoints = checkpoints
         self._paper_source_factory = paper_source_factory
         self._citations = citations
+        self._ai = ai
         self._settings = settings
 
     def run(
@@ -88,14 +91,14 @@ class FetchService:
     ) -> list[FetchLog]:
         """Fetch all categories, or only `category_ids`. `heartbeat` is called before each page."""
         categories = self._categories.list_all()
-        engine = CategoryEngine(categories)
+        classifier = PaperClassifier(categories, self._ai)
         wanted = [
             category
             for category in categories
             if category.source_codes and (category_ids is None or category.id in category_ids)
         ]
         return [
-            self._fetch_source(source, wanted, engine, heartbeat, trigger)
+            self._fetch_source(source, wanted, classifier, heartbeat, trigger)
             for source in self._sources.list_active(SourceKind.PAPERS)
         ]
 
@@ -103,7 +106,7 @@ class FetchService:
         self,
         source: Source,
         categories: list[Category],
-        engine: CategoryEngine,
+        classifier: PaperClassifier,
         heartbeat: Callable[[], None],
         trigger: FetchTrigger,
     ) -> FetchLog:
@@ -115,7 +118,7 @@ class FetchService:
         except SourceError as error:
             return self._finish(source, log, SourceStatus.FAILED, error_message=str(error))
 
-        run = _SourceRun(source, paper_source, engine, heartbeat)
+        run = _SourceRun(source, paper_source, classifier, heartbeat)
         message: str | None = None
         try:
             for category in categories:
@@ -192,7 +195,7 @@ class FetchService:
         run.added += len(new_papers)
 
     def _build_paper(self, run: _SourceRun, fetched: FetchedPaper) -> Paper:
-        decision = run.engine.decide(fetched.category_codes, fetched.title, fetched.abstract)
+        decision = run.classifier.decide(fetched)
         return Paper(
             external_id=fetched.external_id,
             source_id=run.source.id,
@@ -204,6 +207,7 @@ class FetchService:
             category_method=decision.method,
             citation_count=self._citations.citation_count(fetched.external_id),
             paper_url=fetched.url,
+            ai_summary=self._ai.summarize(fetched.title, fetched.abstract),
         )
 
     def _window_start(self, checkpoint: FetchCheckpoint) -> datetime:

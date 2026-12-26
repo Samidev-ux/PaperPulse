@@ -5,6 +5,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from server.ai.fallback import RuleBasedFallback
 from server.core.clock import utc_now
 from server.domain.enums import CategoryMethod, FetchStatus, FetchTrigger, SourceStatus
 from server.models import FetchCheckpoint, Paper, Source
@@ -74,6 +75,7 @@ def build_service(
         checkpoints=CheckpointRepository(session),
         paper_source_factory=lambda _source: source,
         citations=CitationEnricher(citations),
+        ai=RuleBasedFallback(),
         settings=SETTINGS,
     )
 

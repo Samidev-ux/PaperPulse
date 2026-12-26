@@ -24,6 +24,7 @@ The database is the single source of truth. A paper that already exists is skipp
 - Every list is paged.
 - Alerts by followed category and keyword after each fetch, shown in the client and sent as one email digest. A paper alerts each user once, and unsent email is retried.
 - Admins are alerted when a source rejects its API key.
+- A three-line summary for each new paper, and an AI category when the rules cannot decide. Without `HF_API_TOKEN` in `.env`, or if the provider fails, the summary is the opening of the abstract.
 - Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
 - Admins can add a category; its last 7 days of papers are fetched straight away.
 - Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
@@ -35,11 +36,8 @@ The database is the single source of truth. A paper that already exists is skipp
 
 Not built yet:
 
-- AI summaries and AI categories.
 
 ## Categories and summaries
-
-Summaries and the AI step are planned; categories from source codes and keyword rules work today.
 
 A paper’s category comes from the source category code first, then from keyword rules. When neither decides, a small AI step may pick one category from the fixed list. If nothing decides, the paper is Uncategorised.
 
@@ -134,6 +132,7 @@ mypy server client scripts tests
 
 | Folder | Holds |
 | --- | --- |
+| `server/ai` | The AI interface, HuggingFace adapter, prompts and fallback |
 | `server/api` | Routers, request and response schemas, dependencies, error handlers |
 | `server/jobs` | The fetch scheduler |
 | `server/notifications` | Alert channels: console and email |
