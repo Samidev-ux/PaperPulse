@@ -8,14 +8,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from server.core.config import Settings
 from server.domain.enums import FetchTrigger, SourceKind, SourceStatus
+from server.notifications.channels import ConsoleChannel, EmailChannel
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.checkpoint_repository import CheckpointRepository
 from server.repositories.fetch_lock_repository import FetchLockRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
+from server.repositories.notification_repository import NotificationRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.source_repository import SourceRepository
+from server.repositories.user_repository import UserRepository
 from server.services.citation_enricher import CitationEnricher
 from server.services.fetch_service import FetchService, FetchSettings
+from server.services.notification_service import NotificationService
 from server.sources.errors import SourceError, SourceUnavailableError
 from server.sources.http_client import RetryPolicy
 from server.sources.registry import SourceRegistry
@@ -92,6 +96,7 @@ class FetchRunner:
                 citations=self._citation_enricher(sources, registry),
                 settings=self._fetch_settings(),
             )
+            rejected_before = _rejected_sources(sources)
             for log in service.run(trigger, category_ids, keep_lock):
                 logger.info(
                     "Fetch log %d: %s, %d added, %d skipped",
@@ -100,6 +105,24 @@ class FetchRunner:
                     log.papers_added,
                     log.papers_skipped,
                 )
+            self._send_alerts(session, _rejected_sources(sources) - rejected_before)
+
+    def _send_alerts(self, session: Session, newly_rejected: set[str]) -> None:
+        notifier = NotificationService(
+            notifications=NotificationRepository(session),
+            users=UserRepository(session),
+            console=ConsoleChannel(),
+            email=EmailChannel(
+                self._settings.smtp_host,
+                self._settings.smtp_port,
+                self._settings.smtp_sender,
+                self._settings.smtp_timeout_seconds,
+            ),
+        )
+        for name in sorted(newly_rejected):
+            notifier.notify_admins(f"{name} rejected its API key. Update it under sources.")
+        notifier.notify_new_papers()
+        notifier.send_pending_email()
 
     @staticmethod
     def _citation_enricher(sources: SourceRepository, registry: SourceRegistry) -> CitationEnricher:
@@ -138,3 +161,11 @@ class FetchRunner:
             source_failure_limit=self._settings.source_failure_limit,
             source_pause_hours=self._settings.source_pause_hours,
         )
+
+
+def _rejected_sources(sources: SourceRepository) -> set[str]:
+    return {
+        source.name
+        for source in sources.list_all()
+        if source.last_status == SourceStatus.AUTH_FAILED
+    }

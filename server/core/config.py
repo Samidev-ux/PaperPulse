@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     fetch_schedule_hour: int = 7  # UTC
     fetch_schedule_minute: int = 0
 
+    smtp_host: str = "localhost"  # MailHog by default
+    smtp_port: int = 1025
+    smtp_sender: str = "alerts@paperpulse.local"
+    smtp_timeout_seconds: float = 10.0
+
     relevance_weight_rating: float = 0.4
     relevance_weight_likes: float = 0.2
     relevance_weight_citations: float = 0.2

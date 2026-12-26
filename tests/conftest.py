@@ -34,6 +34,7 @@ def settings(tmp_path: Path) -> Settings:
         semantic_scholar_base_url="http://127.0.0.1:9/unreachable",
         http_max_retries=0,
         http_min_interval_seconds=0,
+        smtp_port=9,  # nothing listens, so no test sends real email
     )
 
 
