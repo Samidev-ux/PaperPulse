@@ -114,6 +114,7 @@ class FetchService:
         classifier: PaperClassifier,
         heartbeat: Callable[[], None],
     ) -> FetchLog:
+        message: str | None
         try:
             paper_source = self._paper_source_factory(source)
         except SourceError as error:

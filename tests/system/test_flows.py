@@ -16,7 +16,8 @@ Headers = dict[str, str]
 def fetch(client: TestClient, headers: Headers) -> dict[str, Any]:
     """Press "Fetch now" and return the resulting log."""
     assert client.post("/api/admin/fetch", headers=headers).status_code == 202
-    return get(client, headers, "/api/admin/fetch-logs")["items"][0]
+    log: dict[str, Any] = get(client, headers, "/api/admin/fetch-logs")["items"][0]
+    return log
 
 
 def get(client: TestClient, headers: Headers, url: str) -> Any:
