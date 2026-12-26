@@ -25,12 +25,14 @@ NotificationsDep = Annotated[NotificationRepository, Depends(get_notification_re
 def list_notifications(
     claims: CurrentClaims, notifications: NotificationsDep, page: PageDep
 ) -> PageResponse[NotificationResponse]:
+    """List your alerts, newest first."""
     found = notifications.list_for_user(claims.user_id, page)
     return page_response(found, NotificationResponse.from_notification)
 
 
 @router.get("/preferences")
 def get_preferences(claims: CurrentClaims, preferences: PreferencesDep) -> PreferenceBody:
+    """Show your alert settings."""
     return PreferenceBody.from_preference(preferences.get(claims.user_id))
 
 
@@ -38,5 +40,6 @@ def get_preferences(claims: CurrentClaims, preferences: PreferencesDep) -> Prefe
 def update_preferences(
     body: PreferenceBody, claims: CurrentClaims, preferences: PreferencesDep
 ) -> PreferenceBody:
+    """Replace your alert settings."""
     saved = preferences.update(claims.user_id, body.category_ids, body.keywords, body.email_enabled)
     return PreferenceBody.from_preference(saved)

@@ -22,6 +22,7 @@ def list_reading_list(
     page: PageDep,
     status: ReadingStatus | None = None,
 ) -> PageResponse[ReadingItemResponse]:
+    """List your saved papers."""
     items = reading_list.list_items(claims.user_id, status, page)
     return page_response(items, ReadingItemResponse.from_row)
 
@@ -30,6 +31,7 @@ def list_reading_list(
 def save_paper(
     body: SavePaperRequest, claims: CurrentClaims, reading_list: ReadingListDep
 ) -> MessageResponse:
+    """Save a paper; 409 if already saved."""
     reading_list.save_paper(claims.user_id, body.paper_id)
     return MessageResponse(message="Added to your reading list.")
 
@@ -38,5 +40,6 @@ def save_paper(
 def change_status(
     paper_id: int, body: StatusRequest, claims: CurrentClaims, reading_list: ReadingListDep
 ) -> MessageResponse:
+    """Move a saved paper to its next status."""
     reading_list.change_status(claims.user_id, paper_id, body.status)
     return MessageResponse(message="Status updated.")
