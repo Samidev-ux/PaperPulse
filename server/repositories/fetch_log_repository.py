@@ -1,8 +1,9 @@
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
 from server.domain.enums import FetchStatus, FetchTrigger
+from server.domain.pagination import Page, PageRequest
 from server.models import FetchLog
 
 
@@ -42,6 +43,12 @@ class FetchLogRepository:
         self._session.execute(statement)
         self._session.commit()
 
-    def list_recent(self, limit: int) -> list[FetchLog]:
-        statement = select(FetchLog).order_by(FetchLog.started_at.desc()).limit(limit)
-        return list(self._session.scalars(statement))
+    def list_recent(self, request: PageRequest) -> Page[FetchLog]:
+        total = self._session.scalar(select(func.count(FetchLog.id))) or 0
+        statement = (
+            select(FetchLog)
+            .order_by(FetchLog.started_at.desc(), FetchLog.id.desc())
+            .offset(request.offset)
+            .limit(request.page_size)
+        )
+        return Page(list(self._session.scalars(statement)), total, request)

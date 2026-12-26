@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from server.api.dependencies import AppContext
 from server.api.error_handlers import register_error_handlers
-from server.api.routers import admin, auth, categories, health
+from server.api.routers import admin, auth, categories, health, papers, reading_list
 from server.core.config import Settings, get_settings
 from server.core.database import build_engine, build_session_factory
 from server.core.logging_config import configure_logging
@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     register_error_handlers(app)
-    for router in (health.router, auth.router, categories.router, admin.router):
-        app.include_router(router)
+    routers = (health, auth, categories, papers, reading_list, admin)
+    for module in routers:
+        app.include_router(module.router)
     return app

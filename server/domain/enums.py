@@ -48,3 +48,21 @@ class CategoryMethod(StrEnum):
     RULE = "RULE"
     AI = "AI"
     NONE = "NONE"
+
+
+class ReactionKind(StrEnum):
+    LIKE = "LIKE"
+    DISLIKE = "DISLIKE"
+
+
+class ReadingStatus(StrEnum):
+    UNREAD = "UNREAD"
+    READING = "READING"
+    DONE = "DONE"
+
+
+class PaperSort(StrEnum):
+    RELEVANT = "relevant"
+    TOP_RATED = "top_rated"
+    MOST_CITED = "most_cited"
+    NEWEST = "newest"
