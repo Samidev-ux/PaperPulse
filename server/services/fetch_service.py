@@ -55,8 +55,7 @@ class _SourceRun:
     paper_source: PaperSource
     classifier: PaperClassifier
     heartbeat: Callable[[], None]
-    added: int = 0
-    skipped: int = 0
+    log: FetchLog
     problems: list[str] = field(default_factory=list)
 
 
@@ -118,24 +117,17 @@ class FetchService:
         try:
             paper_source = self._paper_source_factory(source)
         except SourceError as error:
-            run = None
             status, message = SourceStatus.FAILED, str(error)
         else:
-            run = _SourceRun(source, paper_source, classifier, heartbeat)
+            run = _SourceRun(source, paper_source, classifier, heartbeat, log)
             status, message = self._fetch_categories(run, categories)
 
         if status != SourceStatus.OK:
             logger.error("Fetch from %s failed: %s", source.name, message)
         record_outcome(source, status, self._settings.breaker)
         self._sources.save(source)
-        # Papers saved before a failure stay saved and are counted, so the log is accurate.
-        return self._fetch_logs.finish(
-            log,
-            FetchStatus.SUCCEEDED if status == SourceStatus.OK else FetchStatus.FAILED,
-            papers_added=run.added if run else 0,
-            papers_skipped=run.skipped if run else 0,
-            error_message=message,
-        )
+        outcome = FetchStatus.SUCCEEDED if status == SourceStatus.OK else FetchStatus.FAILED
+        return self._fetch_logs.finish(log, outcome, error_message=message)
 
     def _fetch_categories(
         self, run: _SourceRun, categories: list[Category]
@@ -193,8 +185,8 @@ class FetchService:
         """Save the page and move the checkpoint. Returns True when the category is done."""
         in_window = [paper for paper in batch if paper.published_at >= window_start]
         result = self._saver.stage_new(run.source.id, run.classifier, in_window)
-        run.added += result.added
-        run.skipped += result.skipped
+        run.log.papers_added += result.added
+        run.log.papers_skipped += result.skipped
 
         reached_older_papers = len(in_window) < len(batch)
         if reached_older_papers or len(batch) < self._settings.page_size:

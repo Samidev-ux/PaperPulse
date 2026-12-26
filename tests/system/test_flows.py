@@ -1,5 +1,6 @@
 """The plan's main flows, end to end through the API against local fakes."""
 
+import re
 import threading
 from typing import Any
 
@@ -66,9 +67,7 @@ def test_interrupted_fetch_completes_after_a_restart(
     assert fetch(client, admin_headers)["status"] == "FAILED"
 
     apis.failure = lambda _start: None
-    runner = app.state.context.fetch_runner
-    runner.recover()
-    runner.run_if_free(FetchTrigger.STARTUP)
+    assert app.state.context.fetch_runner.run_if_free(FetchTrigger.STARTUP)
 
     assert get(client, admin_headers, "/api/papers")["total"] == 5
 
@@ -147,3 +146,36 @@ def test_without_ai_the_summary_is_the_opening_of_the_abstract(
     [paper] = get(client, admin_headers, "/api/papers")["items"]
     detail = get(client, admin_headers, f"/api/papers/{paper['paperId']}")
     assert detail["summary"] == "First.\nSecond.\nThird."
+
+
+def test_email_alerts_start_after_the_address_is_verified(
+    client: TestClient, admin_headers: Headers, apis: FakeApis, mail: MailSink
+) -> None:
+    account = {"username": "newbie", "email": "new@example.com", "password": "Strong@123"}
+    client.post("/api/auth/register", json=account)
+    me = login(client, account["email"], account["password"])
+    client.put("/api/notifications/preferences", json={"keywords": ["agents"]}, headers=me)
+
+    apis.papers = [("1", "Language agents", "cs.CL")]
+    fetch(client, admin_headers)
+    [alert] = get(client, me, "/api/notifications")["items"]
+    assert (mail.messages, alert["isRead"]) == ([], False)
+
+    assert client.post("/api/auth/email/code", headers=me).status_code == 200
+    assert client.post("/api/auth/email/code", headers=me).status_code == 409
+    code = re.search(r"code is (\d{6})", mail.messages[0])
+    assert code
+    wrong = client.post("/api/auth/email/verify", json={"code": "x"}, headers=me)
+    assert wrong.status_code == 422
+    client.post("/api/auth/email/verify", json={"code": code.group(1)}, headers=me)
+    assert get(client, me, "/api/notifications/preferences")["emailVerified"] is True
+
+    client.post(
+        "/api/notifications/read",
+        json={"notificationIds": [alert["notificationId"]]},
+        headers=me,
+    )
+    assert get(client, me, "/api/notifications")["items"][0]["isRead"] is True
+    apis.papers.insert(0, ("2", "More agents", "cs.CL"))
+    fetch(client, admin_headers)
+    assert "More agents" in mail.messages[-1]

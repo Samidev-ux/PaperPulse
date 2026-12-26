@@ -1,9 +1,10 @@
-"""Decides a new paper's category: rules first, AI only when the rules cannot."""
+"""Decides a paper's category: rules first, AI only when the rules cannot."""
 
 from server.ai.base import IAIService
+from server.domain.category_decision import UNDECIDED, CategoryDecision
 from server.domain.enums import CategoryMethod
 from server.models import Category
-from server.services.category_engine import CategoryDecision, CategoryEngine
+from server.services.category_engine import CategoryEngine
 from server.sources.base import FetchedPaper
 
 
@@ -17,7 +18,10 @@ class PaperClassifier:
         decision = self._engine.decide(paper.category_codes, paper.title, paper.abstract)
         if decision.method != CategoryMethod.NONE:
             return decision
-        chosen = self._ai.choose_category(paper.title, paper.abstract, list(self._ids_by_name))
+        return self.decide_by_ai(paper.title, paper.abstract)
+
+    def decide_by_ai(self, title: str, abstract: str) -> CategoryDecision:
+        chosen = self._ai.choose_category(title, abstract, list(self._ids_by_name))
         if chosen not in self._ids_by_name:
-            return decision
+            return UNDECIDED
         return CategoryDecision(self._ids_by_name[chosen], CategoryMethod.AI)

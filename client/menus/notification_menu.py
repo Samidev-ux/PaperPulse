@@ -17,6 +17,7 @@ class NotificationMenu:
                 return
             for item in result["items"]:
                 console.show_message(_line(item))
+            self._mark_read(result["items"])
             if page * result["pageSize"] >= result["total"]:
                 return
             if console.ask("n = older, Enter = back").lower() != "n":
@@ -47,8 +48,23 @@ class NotificationMenu:
             current["emailEnabled"] = email == "y"
         self._api.update_preferences(current)
         console.show_message("Alert settings saved.")
+        if current["emailEnabled"] and not current["emailVerified"]:
+            self._verify_email()
+
+    def _mark_read(self, items: list[JsonObject]) -> None:
+        unread = [item["notificationId"] for item in items if not item["isRead"]]
+        if unread:
+            self._api.mark_notifications_read(unread)
+
+    def _verify_email(self) -> None:
+        console.show_message("Email alerts are only sent to a verified address.")
+        if not console.confirm("Verify your email now?"):
+            return
+        console.show_message(self._api.send_email_code()["message"])
+        console.show_message(self._api.verify_email(console.ask("Code"))["message"])
 
 
 def _line(item: JsonObject) -> str:
     paper = f" (paper {item['paperId']})" if item["paperId"] else ""
-    return f"{item['createdAt'][:10]}  {item['message']}{paper}"
+    marker = " " if item["isRead"] else "*"
+    return f"{marker} {item['createdAt'][:10]}  {item['message']}{paper}"

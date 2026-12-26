@@ -29,6 +29,8 @@ class Paper(Base):
     citation_count: Mapped[int] = mapped_column(default=0)
     paper_url: Mapped[str] = mapped_column(String(URL_MAX_LENGTH))
     ai_summary: Mapped[str | None] = mapped_column(Text)
+    summary_by_ai: Mapped[bool] = mapped_column(default=False)
+    summary_tried_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     citations_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     alerts_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,19 +1,10 @@
 """Decides a paper's category: source code first, then keyword rules."""
 
 import re
-from dataclasses import dataclass
 
+from server.domain.category_decision import UNDECIDED, CategoryDecision
 from server.domain.enums import CategoryMethod
 from server.models import Category
-
-
-@dataclass(frozen=True)
-class CategoryDecision:
-    category_id: int | None
-    method: CategoryMethod
-
-
-UNDECIDED = CategoryDecision(category_id=None, method=CategoryMethod.NONE)
 
 
 class CategoryEngine:

@@ -32,3 +32,4 @@ class Notification(Base):
     message: Mapped[str] = mapped_column(String(MESSAGE_MAX_LENGTH))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     email_pending: Mapped[bool] = mapped_column(default=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

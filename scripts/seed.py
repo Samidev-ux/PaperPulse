@@ -37,12 +37,14 @@ def seed_admin(session: Session, settings: Settings) -> None:
         logger.info("Admin already exists")
         return
     tokens = TokenService(settings.jwt_secret, settings.jwt_algorithm, settings.jwt_expiry_minutes)
-    AuthService(users, tokens).register(
+    admin = AuthService(users, tokens).register(
         settings.seed_admin_username,
         settings.seed_admin_email,
         settings.seed_admin_password,
         role=Role.ADMIN,
     )
+    admin.email_verified = True  # the operator chose this address in .env
+    users.save(admin)
     logger.info("Created admin %s", settings.seed_admin_email)
 
 

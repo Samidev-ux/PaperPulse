@@ -16,7 +16,7 @@ The database is the single source of truth. A paper that already exists is skipp
 
 - Sign up, log in and log out, with Admin and User roles.
 - Users can view the paper categories.
-- Browse papers published today, in a date range or in a category, and open a paper's details.
+- Browse papers in a date range or in a category, and open a paper's details.
 - Keyword search on title and abstract, with date and category filters.
 - Sort by Most relevant (ratings, likes, citations and recency), Top rated, Most cited or Newest.
 - Like or dislike a paper, and rate it 1 to 5 stars with an optional review.
@@ -31,6 +31,11 @@ The database is the single source of truth. A paper that already exists is skipp
 - Fetches run daily, at server start, and from "Fetch now". Only one runs at a time, and an interrupted fetch resumes.
 - Retries and error handling for source failures, and a 6-hour pause after 5 failed runs.
 - Admins can read the fetch logs.
+- "New today" lists the papers PaperPulse stored today.
+- Alerts are emailed only after you verify your address (Alert settings); unread alerts are marked `*`.
+- SMTP login and STARTTLS are supported for a real mail server.
+- Citation counts are refreshed, and rule-based summaries are redone by AI when a token is set.
+- More than one server process can run against one database; only one fetches at a time.
 
 ## Categories and summaries
 
@@ -118,7 +123,7 @@ After step 4, run `python -m scripts.seed_demo` to add made-up sample papers, an
 
 API documentation is at http://localhost:8000/docs while the server runs.
 
-The server needs the internet and starts fetching papers as soon as it starts. The first fetch can take an hour or more, mainly because of citation lookups. For a quick run, log in as admin and deactivate Semantic Scholar, then restart the server.
+The server needs the internet and starts fetching papers as soon as it starts. Without a Semantic Scholar API key, citation lookups may be rate limited; missing counts are filled in on later runs.
 
 ## Development
 

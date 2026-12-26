@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from server.ai.base import IAIService
+from server.core.clock import utc_now
 from server.models import Paper
 from server.repositories.paper_repository import PaperRepository
 from server.services.citation_enricher import CitationEnricher
@@ -28,19 +29,29 @@ class PaperSaver:
         self, source_id: int, classifier: PaperClassifier, page: list[FetchedPaper]
     ) -> SaveResult:
         """Stage the unseen papers of a page. The caller commits them with its checkpoint."""
+        unseen = {
+            fetched.external_id: fetched
+            for fetched in page
+            if not self._papers.exists(fetched.external_id)
+        }
         # Lookups are slow, so build every paper before staging any of them.
-        new_papers: dict[str, Paper] = {}
-        for fetched in page:
-            if fetched.external_id not in new_papers and not self._papers.exists(
-                fetched.external_id
-            ):
-                new_papers[fetched.external_id] = self._build(source_id, classifier, fetched)
-        for paper in new_papers.values():
+        counts = self._citations.citation_counts(list(unseen))
+        new_papers = [
+            self._build(source_id, classifier, fetched, counts) for fetched in unseen.values()
+        ]
+        for paper in new_papers:
             self._papers.add(paper)
         return SaveResult(added=len(new_papers), skipped=len(page) - len(new_papers))
 
-    def _build(self, source_id: int, classifier: PaperClassifier, fetched: FetchedPaper) -> Paper:
+    def _build(
+        self,
+        source_id: int,
+        classifier: PaperClassifier,
+        fetched: FetchedPaper,
+        counts: dict[str, int] | None,
+    ) -> Paper:
         decision = classifier.decide(fetched)
+        summary = self._ai.summarize(fetched.title, fetched.abstract)
         return Paper(
             external_id=fetched.external_id,
             source_id=source_id,
@@ -50,7 +61,9 @@ class PaperSaver:
             published_at=fetched.published_at,
             category_id=decision.category_id,
             category_method=decision.method,
-            citation_count=self._citations.citation_count(fetched.external_id),
+            citation_count=(counts or {}).get(fetched.external_id, 0),
+            citations_checked_at=None if counts is None else utc_now(),
             paper_url=fetched.url,
-            ai_summary=self._ai.summarize(fetched.title, fetched.abstract),
+            ai_summary=summary.text,
+            summary_by_ai=summary.by_ai,
         )

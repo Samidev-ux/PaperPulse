@@ -1,11 +1,10 @@
 """Ways of delivering alerts that are already stored."""
 
 import logging
-import smtplib
 from abc import ABC, abstractmethod
-from email.message import EmailMessage
 
 from server.models import User
+from server.notifications.mailer import Mailer
 
 logger = logging.getLogger(__name__)
 
@@ -29,25 +28,12 @@ class ConsoleChannel(INotificationChannel):
 class EmailChannel(INotificationChannel):
     """Sends one digest email per user."""
 
-    def __init__(self, host: str, port: int, sender: str, timeout_seconds: float) -> None:
-        self._host = host
-        self._port = port
-        self._sender = sender
-        self._timeout_seconds = timeout_seconds
+    def __init__(self, mailer: Mailer) -> None:
+        self._mailer = mailer
 
     def send(self, user: User, messages: list[str]) -> bool:
-        email = EmailMessage()
-        email["Subject"] = f"PaperPulse: {len(messages)} new alert(s)"
-        email["From"] = self._sender
-        email["To"] = user.email
         lines = [f"- {message}" for message in messages[:MAX_LINES_PER_MESSAGE]]
         if len(messages) > MAX_LINES_PER_MESSAGE:
             lines.append(f"...and {len(messages) - MAX_LINES_PER_MESSAGE} more in PaperPulse.")
-        email.set_content("\n".join(lines))
-        try:
-            with smtplib.SMTP(self._host, self._port, timeout=self._timeout_seconds) as server:
-                server.send_message(email)
-        except (OSError, smtplib.SMTPException) as error:
-            logger.warning("Email to %s failed, will retry: %s", user.username, error)
-            return False
-        return True
+        subject = f"PaperPulse: {len(messages)} new alert(s)"
+        return self._mailer.send(user.email, subject, "\n".join(lines))

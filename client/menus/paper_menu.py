@@ -24,7 +24,7 @@ class PaperMenu:
 
     def today(self) -> None:
         today = datetime.now(UTC).date().isoformat()
-        self._browse({"from": today, "to": today})
+        self._browse({"addedOn": today})
 
     def by_date_range(self) -> None:
         dates = _ask_date_range()

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from server.domain.exceptions import (
     AuthenticationError,
     ConflictError,
+    DeliveryError,
     DomainError,
     InvalidInputError,
     NotFoundError,
@@ -17,6 +18,7 @@ from server.domain.exceptions import (
 
 _STATUS_BY_ERROR: dict[type[DomainError], HTTPStatus] = {
     NotFoundError: HTTPStatus.NOT_FOUND,
+    DeliveryError: HTTPStatus.SERVICE_UNAVAILABLE,
     ConflictError: HTTPStatus.CONFLICT,
     InvalidInputError: HTTPStatus.UNPROCESSABLE_ENTITY,
     AuthenticationError: HTTPStatus.UNAUTHORIZED,

@@ -23,6 +23,10 @@ class UserRepository:
     def list_by_role(self, role: Role) -> list[User]:
         return list(self._session.scalars(select(User).where(User.role == role)))
 
+    def save(self, user: User) -> None:
+        self._session.add(user)
+        self._session.commit()
+
     def add(self, user: User) -> User:
         self._session.add(user)
         self._session.commit()

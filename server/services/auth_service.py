@@ -42,3 +42,7 @@ class AuthService:
             raise AuthenticationError("Incorrect email or password.")
         token = self._tokens.issue(TokenClaims(user_id=user.id, role=user.role))
         return token, user
+
+    def is_email_verified(self, user_id: int) -> bool:
+        user = self._users.get(user_id)
+        return user is not None and user.email_verified

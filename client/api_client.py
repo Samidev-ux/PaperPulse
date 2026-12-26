@@ -90,6 +90,16 @@ class ApiClient:
     def update_preferences(self, preferences: JsonObject) -> JsonObject:
         return self._request("PUT", "/api/notifications/preferences", json=preferences)
 
+    def mark_notifications_read(self, notification_ids: list[int]) -> JsonObject:
+        body = {"notificationIds": notification_ids}
+        return self._request("POST", "/api/notifications/read", json=body)
+
+    def send_email_code(self) -> JsonObject:
+        return self._request("POST", "/api/auth/email/code")
+
+    def verify_email(self, code: str) -> JsonObject:
+        return self._request("POST", "/api/auth/email/verify", json={"code": code})
+
     # Admin
 
     def list_sources(self) -> list[JsonObject]:

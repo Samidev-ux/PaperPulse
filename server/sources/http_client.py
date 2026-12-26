@@ -39,7 +39,7 @@ class RetryPolicy:
 
 
 class HttpClient:
-    """GET requests with the same reliability rules for every external source."""
+    """Requests with the same reliability rules for every external source."""
 
     def __init__(
         self,
@@ -60,11 +60,25 @@ class HttpClient:
         params: Mapping[str, str | int] | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> httpx.Response:
+        return self._request(url, lambda: self._client.get(url, params=params, headers=headers))
+
+    def post(
+        self,
+        url: str,
+        json: object,
+        params: Mapping[str, str | int] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> httpx.Response:
+        return self._request(
+            url, lambda: self._client.post(url, json=json, params=params, headers=headers)
+        )
+
+    def _request(self, url: str, call: Callable[[], httpx.Response]) -> httpx.Response:
         last_problem = ""
         for attempt in range(self._policy.max_retries + 1):
             is_last_attempt = attempt == self._policy.max_retries
             try:
-                response = self._send(url, params, headers)
+                response = self._send(call)
             except httpx.TransportError as error:  # timeouts and connection failures
                 last_problem = f"{type(error).__name__}: {error}"
                 self._wait_before_retry(attempt, is_last_attempt, url, last_problem)
@@ -86,15 +100,10 @@ class HttpClient:
             f"{url} still failing after {self._policy.max_retries} retries ({last_problem})."
         )
 
-    def _send(
-        self,
-        url: str,
-        params: Mapping[str, str | int] | None,
-        headers: Mapping[str, str] | None,
-    ) -> httpx.Response:
+    def _send(self, call: Callable[[], httpx.Response]) -> httpx.Response:
         self._respect_min_interval()
         try:
-            return self._client.get(url, params=params, headers=headers)
+            return call()
         finally:
             self._last_request_at = self._monotonic()
 

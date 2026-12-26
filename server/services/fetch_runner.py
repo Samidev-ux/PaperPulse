@@ -1,12 +1,12 @@
 """Runs fetches outside a request: locking, wiring, and the work that follows a fetch."""
 
 import logging
-from collections.abc import Callable
 from datetime import timedelta
 
 import httpx
 from sqlalchemy.orm import Session, sessionmaker
 
+from server.ai.base import IAIService
 from server.ai.factory import build_ai_service
 from server.core.config import Settings
 from server.domain.enums import FetchTrigger, SourceKind, SourceStatus
@@ -20,8 +20,11 @@ from server.repositories.source_repository import SourceRepository
 from server.services.citation_enricher import CitationEnricher
 from server.services.citation_refresher import CitationRefresher
 from server.services.fetch_service import FetchService, FetchSettings
+from server.services.lock_heartbeat import LockHeartbeat
+from server.services.paper_classifier import PaperClassifier
 from server.services.source_health import CircuitBreakerPolicy
-from server.sources.errors import SourceError, SourceUnavailableError
+from server.services.summary_refresher import SummaryRefresher
+from server.sources.errors import SourceError
 from server.sources.http_client import RetryPolicy
 from server.sources.registry import SourceRegistry
 
@@ -38,36 +41,37 @@ class FetchRunner:
     def try_lock(self, trigger: FetchTrigger) -> str | None:
         """Take the fetch lock. Returns None if a fetch is already running."""
         with self._session_factory() as session:
-            return FetchLockRepository(session).acquire(trigger, self._lock_lifetime())
+            token = FetchLockRepository(session).acquire(trigger, self.lock_lifetime)
+            if token is not None:  # nothing else is fetching, so a RUNNING log is a dead one
+                FetchLogRepository(session).mark_running_as_interrupted()
+            return token
 
-    def run_if_free(self, trigger: FetchTrigger, category_ids: set[int] | None = None) -> None:
+    def run_if_free(self, trigger: FetchTrigger, category_ids: set[int] | None = None) -> bool:
+        """Fetch unless one is already running. Returns whether this call fetched."""
         token = self.try_lock(trigger)
         if token is None:
             logger.info("Skipped the %s fetch: another fetch is running", trigger)
-            return
+            return False
         self.run(trigger, token, category_ids)
+        return True
 
     def run(
         self, trigger: FetchTrigger, lock_token: str, category_ids: set[int] | None = None
     ) -> None:
         """Run a fetch under an already taken lock, and release it afterwards."""
         try:
-            self._run_locked(trigger, lock_token, category_ids)
+            with LockHeartbeat(self._session_factory, lock_token, self.lock_lifetime) as beat:
+                self._run_locked(trigger, beat, category_ids)
         finally:
             with self._session_factory() as session:
                 FetchLockRepository(session).release(lock_token)
 
-    def recover(self) -> None:
-        """Clean up after a server that stopped mid-fetch.
-
-        shortcut: assumes one server process; with several, rely on the lock expiry instead.
-        """
-        with self._session_factory() as session:
-            FetchLockRepository(session).force_release()
-            FetchLogRepository(session).mark_running_as_interrupted()
+    @property
+    def lock_lifetime(self) -> timedelta:
+        return timedelta(seconds=self._settings.fetch_lock_seconds)
 
     def _run_locked(
-        self, trigger: FetchTrigger, lock_token: str, category_ids: set[int] | None
+        self, trigger: FetchTrigger, beat: LockHeartbeat, category_ids: set[int] | None
     ) -> None:
         with (
             self._session_factory() as session,
@@ -78,11 +82,11 @@ class FetchRunner:
             sources = SourceRepository(session)
             registry = self._build_registry(http)
             citations = _citation_enricher(sources, registry)
-            keep_lock = self._lock_keeper(session, lock_token)
+            ai = build_ai_service(self._settings)
             rejected_before = _rejected_sources(sources)
 
-            service = self._build_fetch_service(session, registry, citations)
-            for log in service.run(trigger, category_ids, keep_lock):
+            service = self._build_fetch_service(session, registry, citations, ai)
+            for log in service.run(trigger, category_ids, beat.check):
                 logger.info(
                     "Fetch log %d: %s, %d added, %d skipped",
                     log.id,
@@ -90,14 +94,30 @@ class FetchRunner:
                     log.papers_added,
                     log.papers_skipped,
                 )
-            if citations.is_available:
-                CitationRefresher(PaperRepository(session), citations).refresh(
-                    self._settings.citation_refresh_per_run, keep_lock
-                )
+            self._refresh_stored_papers(session, citations, ai, beat)
             self._send_alerts(session, _rejected_sources(sources) - rejected_before)
 
+    def _refresh_stored_papers(
+        self,
+        session: Session,
+        citations: CitationEnricher,
+        ai: IAIService,
+        beat: LockHeartbeat,
+    ) -> None:
+        papers = PaperRepository(session)
+        CitationRefresher(papers, citations).refresh(self._settings.citation_refresh_per_run)
+        if self._settings.hf_api_token:
+            classifier = PaperClassifier(CategoryRepository(session).list_all(), ai)
+            SummaryRefresher(papers, classifier, ai).refresh(
+                self._settings.summary_refresh_per_run, beat.check
+            )
+
     def _build_fetch_service(
-        self, session: Session, registry: SourceRegistry, citations: CitationEnricher
+        self,
+        session: Session,
+        registry: SourceRegistry,
+        citations: CitationEnricher,
+        ai: IAIService,
     ) -> FetchService:
         return FetchService(
             sources=SourceRepository(session),
@@ -107,7 +127,7 @@ class FetchRunner:
             checkpoints=CheckpointRepository(session),
             paper_source_factory=registry.paper_source,
             citations=citations,
-            ai=build_ai_service(self._settings),
+            ai=ai,
             settings=self._fetch_settings(),
         )
 
@@ -118,24 +138,12 @@ class FetchRunner:
             citation_policy=self._retry_policy(self._settings.http_citation_min_interval_seconds),
         )
 
-    def _lock_keeper(self, session: Session, lock_token: str) -> Callable[[], None]:
-        lock = FetchLockRepository(session)
-
-        def keep_lock() -> None:
-            if not lock.renew(lock_token, self._lock_lifetime()):
-                raise SourceUnavailableError("The fetch lock was taken over.")
-
-        return keep_lock
-
     def _send_alerts(self, session: Session, newly_rejected: set[str]) -> None:
         notifier = build_notification_service(session, self._settings)
         for name in sorted(newly_rejected):
             notifier.notify_admins(f"{name} rejected its API key. Update it under sources.")
         notifier.notify_new_papers()
         notifier.send_pending_email()
-
-    def _lock_lifetime(self) -> timedelta:
-        return timedelta(minutes=self._settings.fetch_lock_minutes)
 
     def _retry_policy(self, min_interval_seconds: float) -> RetryPolicy:
         return RetryPolicy(

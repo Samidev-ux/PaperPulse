@@ -21,3 +21,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(PASSWORD_HASH_MAX_LENGTH))
     role: Mapped[Role] = mapped_column(Enum(Role, native_enum=False), default=Role.USER)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    email_verified: Mapped[bool] = mapped_column(default=False)
+    email_code_hash: Mapped[str | None] = mapped_column(String(PASSWORD_HASH_MAX_LENGTH))
+    email_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_code_attempts: Mapped[int] = mapped_column(default=0)

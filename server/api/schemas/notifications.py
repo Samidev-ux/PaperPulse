@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import Field
 
 from server.api.schemas.base import ApiModel
+from server.domain.pagination import MAX_PAGE_SIZE
 from server.models import Notification, NotificationPreference
 
 
@@ -20,11 +21,20 @@ class PreferenceBody(ApiModel):
         )
 
 
+class PreferenceResponse(PreferenceBody):
+    email_verified: bool
+
+
+class MarkReadRequest(ApiModel):
+    notification_ids: list[int] = Field(max_length=MAX_PAGE_SIZE)
+
+
 class NotificationResponse(ApiModel):
     notification_id: int
     paper_id: int | None
     message: str
     created_at: datetime
+    is_read: bool
 
     @classmethod
     def from_notification(cls, item: Notification) -> "NotificationResponse":
@@ -33,4 +43,5 @@ class NotificationResponse(ApiModel):
             paper_id=item.paper_id,
             message=item.message,
             created_at=item.created_at,
+            is_read=item.read_at is not None,
         )

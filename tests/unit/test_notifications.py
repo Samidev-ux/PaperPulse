@@ -1,9 +1,13 @@
+import smtplib
+
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
 from server.models import Notification, Paper, User
 from server.notifications.channels import ConsoleChannel, EmailChannel, INotificationChannel
+from server.notifications.mailer import Mailer, SmtpSettings
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.notification_repository import NotificationRepository
 from server.repositories.user_repository import UserRepository
@@ -93,5 +97,23 @@ def test_user_without_preferences_gets_nothing(seeded: Session) -> None:
 
 
 def test_unreachable_mail_server_is_reported_not_raised() -> None:
-    channel = EmailChannel("127.0.0.1", 9, "a@example.com", timeout_seconds=1)
+    settings = SmtpSettings("127.0.0.1", 9, "a@example.com", timeout_seconds=1)
+    channel = EmailChannel(Mailer(settings))
     assert channel.send(User(username="u", email="u@example.com"), ["hello"]) is False
+
+
+def test_a_failed_goodbye_does_not_resend(monkeypatch: pytest.MonkeyPatch) -> None:
+    class RudeServer(smtplib.SMTP):
+        def __init__(self, *_args: object, **_options: object) -> None:
+            pass
+
+        def send_message(self, *_args: object, **_options: object) -> dict[str, tuple[int, bytes]]:
+            return {}
+
+        def __exit__(self, *_args: object) -> None:
+            raise smtplib.SMTPResponseException(250, "no 221")
+
+    monkeypatch.setattr(smtplib, "SMTP", RudeServer)
+    mailer = Mailer(SmtpSettings("host", 25, "a@example.com", timeout_seconds=1))
+
+    assert mailer.send("u@example.com", "subject", "body") is True

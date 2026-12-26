@@ -1,6 +1,4 @@
-"""Looks up citation counts again for papers that still have none."""
-
-from collections.abc import Callable
+"""Keeps stored citation counts up to date."""
 
 from server.repositories.paper_repository import PaperRepository
 from server.services.citation_enricher import CitationEnricher
@@ -11,8 +9,9 @@ class CitationRefresher:
         self._papers = papers
         self._citations = citations
 
-    def refresh(self, limit: int, heartbeat: Callable[[], None]) -> None:
-        """Check up to `limit` uncited papers, those waiting longest first."""
-        for paper in self._papers.uncited(limit):
-            heartbeat()
-            self._papers.set_citations(paper, self._citations.citation_count(paper.external_id))
+    def refresh(self, limit: int) -> None:
+        """Look up the `limit` papers whose counts were checked longest ago."""
+        papers = self._papers.least_recently_cited(limit)
+        counts = self._citations.citation_counts([paper.external_id for paper in papers])
+        if counts is not None:
+            self._papers.set_citations(papers, counts)

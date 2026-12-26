@@ -18,7 +18,7 @@ class UserMenu:
         Menu(
             "Please choose an option.",
             [
-                MenuOption("Today's papers", stay(papers.today)),
+                MenuOption("New today", stay(papers.today)),
                 MenuOption("Papers by date range", stay(papers.by_date_range)),
                 MenuOption("Papers by category", stay(papers.by_category)),
                 MenuOption("Search papers", stay(papers.search)),
