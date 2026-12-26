@@ -68,7 +68,9 @@ class PaperSearch:
         rows = [PaperStats(*row) for row in self._session.execute(statement)]
         return Page(rows, total, request)
 
-    def _ranked(self, conditions: list[ColumnElement[bool]], sort: PaperSort) -> Select[Any]:
+    def _ranked(
+        self, conditions: list[ColumnElement[bool]], sort: PaperSort
+    ) -> Select[int, datetime, int, Any, Any, Any, Any]:
         ratings = (
             select(
                 Rating.paper_id,
