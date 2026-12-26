@@ -20,6 +20,10 @@ class CitationEnricher:
         self._lookup = lookup
         self._on_auth_failure = on_auth_failure
 
+    @property
+    def is_available(self) -> bool:
+        return self._lookup is not None
+
     def citation_count(self, external_id: str) -> int:
         """Return the citation count, or 0 when it is unknown or the lookup fails."""
         if self._lookup is None:

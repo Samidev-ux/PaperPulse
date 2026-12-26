@@ -6,8 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from server.core.clock import utc_now
 from server.core.database import Base
 from server.domain.enums import ReactionKind, ReadingStatus
-
-REVIEW_MAX_LENGTH = 500
+from server.domain.rating_rules import MAX_STARS, MIN_STARS, REVIEW_MAX_LENGTH
 
 
 class Rating(Base):
@@ -16,7 +15,7 @@ class Rating(Base):
     __tablename__ = "ratings"
     __table_args__ = (
         UniqueConstraint("user_id", "paper_id"),
-        CheckConstraint("stars BETWEEN 1 AND 5", name="ck_ratings_stars"),
+        CheckConstraint(f"stars BETWEEN {MIN_STARS} AND {MAX_STARS}", name="ck_ratings_stars"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

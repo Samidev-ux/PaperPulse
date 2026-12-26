@@ -11,6 +11,8 @@ JsonObject = dict[str, Any]
 _ERROR_KEY = "error"
 _FIRST_ERROR_STATUS = 400
 _ALL_ON_ONE_PAGE = {"pageSize": 100}
+_LIST_PAGE_SIZE = 10
+_LOG_PAGE_SIZE = 20
 
 
 class ApiError(Exception):
@@ -51,7 +53,9 @@ class ApiClient:
     # Papers and reading list
 
     def search_papers(self, page: int, filters: JsonObject) -> JsonObject:
-        return self._request("GET", "/api/papers", params={**filters, "page": page, "pageSize": 10})
+        return self._request(
+            "GET", "/api/papers", params={**filters, "page": page, "pageSize": _LIST_PAGE_SIZE}
+        )
 
     def get_paper(self, paper_id: int) -> JsonObject:
         return self._request("GET", f"/api/papers/{paper_id}")
@@ -70,13 +74,15 @@ class ApiClient:
         return self._request("PATCH", f"/api/reading-list/{paper_id}", json={"status": status})
 
     def list_reading_list(self, page: int, filters: JsonObject) -> JsonObject:
-        params = {**filters, "page": page, "pageSize": 10}
+        params = {**filters, "page": page, "pageSize": _LIST_PAGE_SIZE}
         return self._request("GET", "/api/reading-list", params=params)
 
     # Notifications
 
     def list_notifications(self, page: int) -> JsonObject:
-        return self._request("GET", "/api/notifications", params={"page": page, "pageSize": 20})
+        return self._request(
+            "GET", "/api/notifications", params={"page": page, "pageSize": _LOG_PAGE_SIZE}
+        )
 
     def get_preferences(self) -> JsonObject:
         return self._request("GET", "/api/notifications/preferences")
@@ -103,7 +109,7 @@ class ApiClient:
         return self._request("POST", "/api/admin/fetch")
 
     def list_fetch_logs(self) -> list[JsonObject]:
-        return self._items("/api/admin/fetch-logs", {"pageSize": 20})
+        return self._items("/api/admin/fetch-logs", {"pageSize": _LOG_PAGE_SIZE})
 
     # Plumbing
 

@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from server.core.clock import utc_now
 from server.domain.enums import ReactionKind
 from server.domain.paper_stats import PaperStats
 from server.models import Paper, Rating, Reaction
@@ -103,3 +104,17 @@ class PaperRepository:
             .where(*criteria.conditions())
         )
         return [PaperStats(*row) for row in self._session.execute(statement)]
+
+    def uncited(self, limit: int) -> list[Paper]:
+        statement = (
+            select(Paper)
+            .where(Paper.citation_count == 0)
+            .order_by(Paper.citations_checked_at.asc().nulls_first(), Paper.id)
+            .limit(limit)
+        )
+        return list(self._session.scalars(statement))
+
+    def set_citations(self, paper: Paper, count: int) -> None:
+        paper.citation_count = count
+        paper.citations_checked_at = utc_now()
+        self._session.commit()

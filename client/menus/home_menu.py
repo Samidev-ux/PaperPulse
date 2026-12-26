@@ -5,6 +5,7 @@ from client.api_client import ApiClient, UserSession
 from client.menus.admin_menu import AdminMenu
 from client.menus.base import Menu, MenuOption, MenuResult, stay
 from client.menus.user_menu import UserMenu
+from server.domain.enums import Role
 from server.domain.user_rules import (
     PASSWORD_RULE,
     USERNAME_RULE,
@@ -12,7 +13,6 @@ from server.domain.user_rules import (
     is_valid_username,
 )
 
-ADMIN_ROLE = "ADMIN"
 EMAIL_SEPARATOR = "@"
 
 
@@ -39,7 +39,7 @@ class HomeMenu:
         self._api.logout()
 
     def _open_role_menu(self, session: UserSession) -> None:
-        if session.role == ADMIN_ROLE:
+        if session.role == Role.ADMIN:
             AdminMenu(self._api, session.username).run()
         else:
             UserMenu(self._api, session.username).run()

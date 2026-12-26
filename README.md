@@ -32,11 +32,6 @@ The database is the single source of truth. A paper that already exists is skipp
 - Retries and error handling for source failures, and a 6-hour pause after 5 failed runs.
 - Admins can read the fetch logs.
 
-## Planned features
-
-Not built yet:
-
-
 ## Categories and summaries
 
 A paper’s category comes from the source category code first, then from keyword rules. When neither decides, a small AI step may pick one category from the fixed list. If nothing decides, the paper is Uncategorised.
@@ -117,6 +112,10 @@ You need Git and Python 3.12 or newer. No database server is needed with SQLite.
 Email alerts go to an SMTP server on `localhost:1025`. To see them, run [MailHog](https://github.com/mailhog/MailHog) and open http://localhost:8025. Without it, alerts still show in the client and the email is retried later.
 
 Log in as admin with `admin@example.com` and the password you set, or sign up as a new user.
+### Demo without internet
+
+After step 4, run `python -m scripts.seed_demo` to add made-up sample papers, and set `SCHEDULER_ENABLED=false` in `.env`. Then start the server and client as above.
+
 API documentation is at http://localhost:8000/docs while the server runs.
 
 The server needs the internet and starts fetching papers as soon as it starts. The first fetch can take an hour or more, mainly because of citation lookups. For a quick run, log in as admin and deactivate Semantic Scholar, then restart the server.
@@ -124,7 +123,8 @@ The server needs the internet and starts fetching papers as soon as it starts. T
 ## Development
 
 ```bash
-pytest                            # tests (no network needed)
+pytest                            # unit, API and system tests (no network needed)
+pytest --cov=server --cov=client   # with a coverage report
 ruff check . && ruff format --check .
 pre-commit install                 # run the checks on every commit
 mypy server client scripts tests
@@ -143,6 +143,7 @@ mypy server client scripts tests
 | `server/domain` | Enums, business rules and domain errors |
 | `server/core` | Settings, database, security, logging, clock |
 | `client` | Console menus and the API client |
+| `docs` | Design notes |
 | `scripts` | Seed script |
 | `migrations` | Alembic migrations |
 | `tests` | Unit tests and API tests |

@@ -212,7 +212,7 @@ def test_interrupted_fetch_resumes_without_gaps_or_duplicates(seeded: Session) -
 
 def test_source_is_paused_after_repeated_failures(seeded: Session) -> None:
     down = FakePaperSource([], error=SourceUnavailableError("down"))
-    for _ in range(SETTINGS.source_failure_limit):
+    for _ in range(SETTINGS.breaker.failure_limit):
         build_service(seeded, down).run(FetchTrigger.SCHEDULER)
 
     assert build_service(seeded, down).run(FetchTrigger.SCHEDULER) == []

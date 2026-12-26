@@ -39,6 +39,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         scheduler = FetchScheduler(
             fetch_runner, settings.fetch_schedule_hour, settings.fetch_schedule_minute
         )
+        if not settings.scheduler_enabled:
+            yield
+            return
         scheduler.start()
         try:
             yield

@@ -17,6 +17,7 @@ def list_categories(
     categories: Annotated[CategoryService, Depends(get_category_service)],
     page: PageDep,
 ) -> PageResponse[CategoryResponse]:
+    """List the paper categories."""
     return page_response(
         paginate(categories.list_categories(), page), CategoryResponse.from_category
     )

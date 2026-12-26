@@ -48,3 +48,7 @@ def ask_int(label: str) -> int | None:
 def ask_list(label: str) -> list[str]:
     """Read a comma-separated list, for example 'cs.CL, cs.AI'."""
     return [item.strip() for item in ask(label).split(",") if item.strip()]
+
+
+def confirm(label: str) -> bool:
+    return ask(f"{label} (y/n)").lower() == "y"

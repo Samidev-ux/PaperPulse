@@ -42,6 +42,7 @@ def search_papers(
     category_id: Annotated[int | None, Query(alias="categoryId")] = None,
     sort: PaperSort = PaperSort.RELEVANT,
 ) -> PageResponse[PaperResponse]:
+    """Browse or search papers with filters and a sort order."""
     criteria = PaperFilter(
         keyword=keyword, date_from=date_from, date_to=date_to, category_id=category_id
     )
@@ -50,6 +51,7 @@ def search_papers(
 
 @router.get("/{paper_id}")
 def get_paper(paper_id: int, claims: CurrentClaims, papers: PaperServiceDep) -> PaperDetailResponse:
+    """Show a paper with its summary and your own activity."""
     return PaperDetailResponse.from_detail(papers.detail(paper_id, claims.user_id))
 
 
@@ -57,6 +59,7 @@ def get_paper(paper_id: int, claims: CurrentClaims, papers: PaperServiceDep) -> 
 def rate_paper(
     paper_id: int, body: RatingRequest, claims: CurrentClaims, feedback: FeedbackServiceDep
 ) -> MessageResponse:
+    """Rate a paper; a new rating replaces the old one."""
     feedback.rate(claims.user_id, paper_id, body.stars, body.review)
     return MessageResponse(message="Rating saved.")
 
@@ -65,5 +68,6 @@ def rate_paper(
 def react_to_paper(
     paper_id: int, body: ReactionRequest, claims: CurrentClaims, feedback: FeedbackServiceDep
 ) -> MessageResponse:
+    """Like or dislike a paper."""
     feedback.react(claims.user_id, paper_id, body.kind)
     return MessageResponse(message="Reaction saved.")

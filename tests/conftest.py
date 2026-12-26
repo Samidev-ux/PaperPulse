@@ -34,6 +34,7 @@ def settings(tmp_path: Path) -> Settings:
         semantic_scholar_base_url="http://127.0.0.1:9/unreachable",
         http_max_retries=0,
         http_min_interval_seconds=0,
+        hf_api_token="",  # a developer's .env must not turn AI on
         smtp_port=9,  # nothing listens, so no test sends real email
     )
 
@@ -64,8 +65,10 @@ def seeded(session: Session, settings: Settings, token_service: TokenService) ->
 
 
 @pytest.fixture
-def app(settings: Settings, seeded: Session) -> FastAPI:
-    return create_app(settings)
+def app(settings: Settings, seeded: Session) -> Iterator[FastAPI]:
+    application = create_app(settings)
+    yield application
+    application.state.context.session_factory.kw["bind"].dispose()
 
 
 @pytest.fixture
