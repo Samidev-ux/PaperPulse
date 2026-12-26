@@ -1,8 +1,9 @@
-"""User menu. Notifications are added in a later phase."""
+"""User menu."""
 
 from client import console
 from client.api_client import ApiClient
 from client.menus.base import Menu, MenuOption, MenuResult, stay
+from client.menus.notification_menu import NotificationMenu
 from client.menus.paper_menu import PaperMenu
 
 
@@ -13,6 +14,7 @@ class UserMenu:
 
     def run(self) -> None:
         papers = PaperMenu(self._api)
+        alerts = NotificationMenu(self._api)
         Menu(
             "Please choose an option.",
             [
@@ -22,6 +24,8 @@ class UserMenu:
                 MenuOption("Search papers", stay(papers.search)),
                 MenuOption("My reading list", stay(papers.reading_list)),
                 MenuOption("View categories", stay(self._show_categories)),
+                MenuOption("Notifications", stay(alerts.show)),
+                MenuOption("Alert settings", stay(alerts.settings)),
                 MenuOption("Logout", lambda: MenuResult.CLOSE),
             ],
             username=self._username,

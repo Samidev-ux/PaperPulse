@@ -22,6 +22,8 @@ The database is the single source of truth. A paper that already exists is skipp
 - Like or dislike a paper, and rate it 1 to 5 stars with an optional review.
 - A reading list with Unread, Reading and Done status.
 - Every list is paged.
+- Alerts by followed category and keyword after each fetch, shown in the client and sent as one email digest. A paper alerts each user once, and unsent email is retried.
+- Admins are alerted when a source rejects its API key.
 - Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
 - Admins can add a category; its last 7 days of papers are fetched straight away.
 - Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
@@ -33,7 +35,6 @@ The database is the single source of truth. A paper that already exists is skipp
 
 Not built yet:
 
-- Alerts by category and keyword, in the app and by email.
 - AI summaries and AI categories.
 
 ## Categories and summaries
@@ -115,6 +116,8 @@ You need Git and Python 3.12 or newer. No database server is needed with SQLite.
    python -m client
    ```
 
+Email alerts go to an SMTP server on `localhost:1025`. To see them, run [MailHog](https://github.com/mailhog/MailHog) and open http://localhost:8025. Without it, alerts still show in the client and the email is retried later.
+
 Log in as admin with `admin@example.com` and the password you set, or sign up as a new user.
 API documentation is at http://localhost:8000/docs while the server runs.
 
@@ -133,6 +136,7 @@ mypy server client scripts tests
 | --- | --- |
 | `server/api` | Routers, request and response schemas, dependencies, error handlers |
 | `server/jobs` | The fetch scheduler |
+| `server/notifications` | Alert channels: console and email |
 | `server/services` | Business logic: auth, sources, categories, fetching, categorisation |
 | `server/repositories` | Database access only |
 | `server/models` | SQLAlchemy tables |

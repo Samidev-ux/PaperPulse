@@ -17,6 +17,7 @@ from server.domain.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, PageReque
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.fetch_log_repository import FetchLogRepository
+from server.repositories.notification_repository import NotificationRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.reading_list_repository import ReadingListRepository
 from server.repositories.source_repository import SourceRepository
@@ -26,6 +27,7 @@ from server.services.category_service import CategoryService
 from server.services.feedback_service import FeedbackService
 from server.services.fetch_runner import FetchRunner
 from server.services.paper_service import PaperService
+from server.services.preference_service import PreferenceService
 from server.services.reading_list_service import ReadingListService
 from server.services.relevance import RelevanceScorer, RelevanceWeights
 from server.services.source_service import SourceService
@@ -125,3 +127,11 @@ def get_feedback_service(session: SessionDep) -> FeedbackService:
 
 def get_reading_list_service(session: SessionDep) -> ReadingListService:
     return ReadingListService(ReadingListRepository(session), PaperRepository(session))
+
+
+def get_notification_repository(session: SessionDep) -> NotificationRepository:
+    return NotificationRepository(session)
+
+
+def get_preference_service(session: SessionDep) -> PreferenceService:
+    return PreferenceService(NotificationRepository(session), CategoryRepository(session))

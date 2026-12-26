@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from server.domain.enums import SourceStatus
 from server.domain.exceptions import InvalidInputError, NotFoundError
 from server.models import Source
 from server.repositories.source_repository import SourceRepository
@@ -37,6 +38,7 @@ class SourceService:
             source.base_url = self._validated_url(update.base_url)
         if update.api_key is not None:
             source.api_key = update.api_key.strip()
+            source.last_status = SourceStatus.NEVER_RUN
         if update.is_active is not None:
             source.is_active = update.is_active
         if update.is_active:  # reactivating also lifts a circuit-breaker pause

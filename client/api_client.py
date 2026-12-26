@@ -73,6 +73,17 @@ class ApiClient:
         params = {**filters, "page": page, "pageSize": 10}
         return self._request("GET", "/api/reading-list", params=params)
 
+    # Notifications
+
+    def list_notifications(self, page: int) -> JsonObject:
+        return self._request("GET", "/api/notifications", params={"page": page, "pageSize": 20})
+
+    def get_preferences(self) -> JsonObject:
+        return self._request("GET", "/api/notifications/preferences")
+
+    def update_preferences(self, preferences: JsonObject) -> JsonObject:
+        return self._request("PUT", "/api/notifications/preferences", json=preferences)
+
     # Admin
 
     def list_sources(self) -> list[JsonObject]:

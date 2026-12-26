@@ -30,3 +30,4 @@ class Paper(Base):
     paper_url: Mapped[str] = mapped_column(String(URL_MAX_LENGTH))
     ai_summary: Mapped[str | None] = mapped_column(Text)
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    alerts_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
