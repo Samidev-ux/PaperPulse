@@ -1,4 +1,4 @@
-import type { Page } from "../api/types";
+import type { Page } from "../../api/types";
 
 interface Props {
   page: Page<unknown>;

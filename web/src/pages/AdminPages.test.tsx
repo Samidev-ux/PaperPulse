@@ -1,9 +1,9 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { pageOf } from "../test/data";
-import { openApp } from "../test/render";
-import { fakeServer } from "../test/server";
+import { pageOf } from "../test/fixtures";
+import { openApp } from "../test/openApp";
+import { fakeServer } from "../test/fakeServer";
 
 const SOURCE = {
   sourceId: 1,

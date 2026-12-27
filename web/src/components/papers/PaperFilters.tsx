@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import type { Category, PaperSort } from "../api/types";
-import { Field } from "./Field";
+import type { Category, PaperSort } from "../../api/types";
+import { Field } from "../common/Field";
 
 const SORT_LABELS: Record<PaperSort, string> = {
   relevant: "Most relevant",

@@ -1,8 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "./auth/AuthContext";
-import { Layout } from "./components/Layout";
-import type { NavItem } from "./components/Layout";
+import { Layout } from "./components/common/Layout";
+import type { NavItem } from "./components/common/Layout";
 import { AlertSettingsPage } from "./pages/AlertSettingsPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { FetchPage } from "./pages/FetchPage";

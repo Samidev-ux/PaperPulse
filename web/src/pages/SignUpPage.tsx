@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { register } from "../api/auth";
-import { AuthForm } from "../components/AuthForm";
-import { Field } from "../components/Field";
+import { AuthForm } from "../components/auth/AuthForm";
+import { Field } from "../components/common/Field";
 import { useAction } from "../hooks/useAction";
 
 export function SignUpPage() {

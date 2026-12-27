@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { sendEmailCode, verifyEmail } from "../api/auth";
-import { useAction } from "../hooks/useAction";
-import { Field } from "./Field";
-import { Notice } from "./Notice";
+import { sendEmailCode, verifyEmail } from "../../api/auth";
+import { useAction } from "../../hooks/useAction";
+import { Field } from "../common/Field";
+import { Notice } from "../common/Notice";
 
 export function EmailVerification({ onVerified }: { onVerified: () => void }) {
   const [code, setCode] = useState("");

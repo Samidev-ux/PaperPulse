@@ -1,6 +1,7 @@
 """Application settings, loaded from environment variables and the .env file."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -11,6 +12,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./paperpulse.db"
+    web_build_dir: Path = Path(__file__).parents[2] / "web" / "dist"
 
     jwt_secret: str
     jwt_algorithm: str = "HS256"

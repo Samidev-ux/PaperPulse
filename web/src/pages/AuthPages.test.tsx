@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { openApp } from "./test/render";
-import { fakeServer } from "./test/server";
+import { openApp } from "../test/openApp";
+import { fakeServer } from "../test/fakeServer";
 
 const SESSION = { token: "t", role: "USER", username: "newbie" };
 

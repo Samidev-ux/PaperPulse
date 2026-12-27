@@ -1,4 +1,4 @@
-import type { ReadingStatus } from "./api/types";
+import type { ReadingStatus } from "../api/types";
 
 export const STATUS_LABELS: Record<ReadingStatus, string> = {
   UNREAD: "Unread",

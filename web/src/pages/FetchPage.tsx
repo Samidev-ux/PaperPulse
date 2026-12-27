@@ -2,10 +2,10 @@ import { useCallback, useState } from "react";
 
 import { listFetchLogs, listSources, startFetch } from "../api/admin";
 import type { FetchLog } from "../api/types";
-import { AsyncView } from "../components/AsyncView";
-import { Notice } from "../components/Notice";
-import { Pagination } from "../components/Pagination";
-import { formatDateTime } from "../format";
+import { AsyncView } from "../components/common/AsyncView";
+import { Notice } from "../components/common/Notice";
+import { Pagination } from "../components/common/Pagination";
+import { formatDateTime } from "../utils/dates";
 import { useAction } from "../hooks/useAction";
 import { useAsync } from "../hooks/useAsync";
 
@@ -40,8 +40,11 @@ export function FetchPage() {
       <AsyncView state={logs}>
         {(result) => (
           <>
-            {result.items.length === 0 && <p>No fetches yet.</p>}
-            <LogTable logs={result.items} nameOf={nameOf} />
+            {result.items.length === 0 ? (
+              <p>No fetches yet.</p>
+            ) : (
+              <LogTable logs={result.items} nameOf={nameOf} />
+            )}
             <Pagination page={result} onChange={setPage} />
           </>
         )}

@@ -3,8 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 
 import { login } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
-import { AuthForm } from "../components/AuthForm";
-import { Field } from "../components/Field";
+import { AuthForm } from "../components/auth/AuthForm";
+import { Field } from "../components/common/Field";
 import { useAction } from "../hooks/useAction";
 
 export function LoginPage() {
@@ -18,7 +18,8 @@ export function LoginPage() {
     <AuthForm
       title="Log in"
       submitLabel="Log in"
-      action={{ ...action, message: registered ? "Account created. You can log in now." : null }}
+      action={action}
+      notice={registered ? "Account created. You can log in now." : null}
       onSubmit={() => action.run(async () => signIn(await login(email, password)))}
       footer={
         <>

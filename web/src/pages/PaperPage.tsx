@@ -2,9 +2,9 @@ import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getPaper } from "../api/papers";
-import { AsyncView } from "../components/AsyncView";
-import { PaperActions } from "../components/PaperActions";
-import { PaperStats } from "../components/PaperStats";
+import { AsyncView } from "../components/common/AsyncView";
+import { PaperActions } from "../components/papers/PaperActions";
+import { PaperStats } from "../components/papers/PaperStats";
 import { useAsync } from "../hooks/useAsync";
 
 export function PaperPage() {
