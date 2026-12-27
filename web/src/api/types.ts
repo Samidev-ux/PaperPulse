@@ -77,3 +77,33 @@ export interface Preferences {
 export interface SavedPreferences extends Preferences {
   emailVerified: boolean;
 }
+
+export interface Source {
+  sourceId: number;
+  name: string;
+  kind: "PAPERS" | "CITATIONS";
+  baseUrl: string;
+  apiKey: string;
+  isActive: boolean;
+  lastStatus: "NEVER_RUN" | "OK" | "FAILED" | "AUTH_FAILED";
+  lastAccessedAt: string | null;
+  pausedUntil: string | null;
+}
+
+export interface SourceChanges {
+  apiKey?: string;
+  baseUrl?: string;
+  isActive?: boolean;
+}
+
+export interface FetchLog {
+  fetchLogId: number;
+  sourceId: number;
+  trigger: "ADMIN" | "SCHEDULER" | "STARTUP";
+  status: "RUNNING" | "SUCCEEDED" | "FAILED" | "INTERRUPTED";
+  startedAt: string;
+  finishedAt: string | null;
+  papersAdded: number;
+  papersSkipped: number;
+  errorMessage: string | null;
+}
