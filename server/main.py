@@ -16,6 +16,7 @@ from server.api.routers import (
     papers,
     reading_list,
 )
+from server.api.web_app import mount_web_app
 from server.core.config import Settings, get_settings
 from server.core.database import build_engine, build_session_factory
 from server.core.logging_config import configure_logging
@@ -62,4 +63,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     routers = (health, auth, categories, papers, reading_list, notifications, admin)
     for module in routers:
         app.include_router(module.router)
+    mount_web_app(app, settings.web_build_dir)
     return app

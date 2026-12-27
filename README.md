@@ -37,6 +37,21 @@ The database is the single source of truth. A paper that already exists is skipp
 - Citation counts are refreshed, and rule-based summaries are redone by AI when a token is set.
 - More than one server process can run against one database; only one fetches at a time.
 
+## Web app
+
+The browser frontend is in `web/` (React, TypeScript, Vite). It needs Node.js 24.
+
+```bash
+cd web
+npm ci
+npm run build
+```
+
+Start the server as usual and open <http://localhost:8000>.
+
+While developing, run the server and then `npm run dev` in `web/`, and open the address it prints.
+Checks: `npm run lint`, `npm test`, `npm run build`.
+
 ## Categories and summaries
 
 A paper’s category comes from the source category code first, then from keyword rules. When neither decides, a small AI step may pick one category from the fixed list. If nothing decides, the paper is Uncategorised.
