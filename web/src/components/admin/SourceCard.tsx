@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { updateSource } from "../api/admin";
-import type { Source, SourceChanges } from "../api/types";
-import { formatDateTime } from "../format";
-import { useAction } from "../hooks/useAction";
-import { Field } from "./Field";
-import { Notice } from "./Notice";
+import { updateSource } from "../../api/admin";
+import type { Source, SourceChanges } from "../../api/types";
+import { formatDateTime } from "../../utils/dates";
+import { useAction } from "../../hooks/useAction";
+import { Field } from "../common/Field";
+import { Notice } from "../common/Notice";
 
 export function SourceCard({ source, onChanged }: { source: Source; onChanged: () => void }) {
   const [baseUrl, setBaseUrl] = useState(source.baseUrl);

@@ -1,7 +1,7 @@
-import { changeStatus, savePaper } from "../api/readingList";
-import type { ReadingStatus } from "../api/types";
-import type { Action } from "../hooks/useAction";
-import { NEXT_STEP, STATUS_LABELS } from "../readingStatus";
+import { changeStatus, savePaper } from "../../api/readingList";
+import type { ReadingStatus } from "../../api/types";
+import type { Action } from "../../hooks/useAction";
+import { NEXT_STEP, STATUS_LABELS } from "../../utils/readingStatus";
 
 interface Props {
   paperId: number;

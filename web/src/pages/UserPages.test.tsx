@@ -1,9 +1,9 @@
 import { screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { PAPER, pageOf } from "../test/data";
-import { openApp } from "../test/render";
-import { fakeServer } from "../test/server";
+import { PAPER, pageOf } from "../test/fixtures";
+import { openApp } from "../test/openApp";
+import { fakeServer } from "../test/fakeServer";
 
 const OK = { body: { message: "Done." } };
 

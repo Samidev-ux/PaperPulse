@@ -1,6 +1,6 @@
 import { listSources } from "../api/admin";
-import { AsyncView } from "../components/AsyncView";
-import { SourceCard } from "../components/SourceCard";
+import { AsyncView } from "../components/common/AsyncView";
+import { SourceCard } from "../components/admin/SourceCard";
 import { useAsync } from "../hooks/useAsync";
 
 export function SourcesPage() {

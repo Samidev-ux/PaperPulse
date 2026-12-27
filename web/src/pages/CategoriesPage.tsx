@@ -3,12 +3,12 @@ import type { FormEvent } from "react";
 
 import { addCategory } from "../api/admin";
 import { listCategories } from "../api/categories";
-import { AsyncView } from "../components/AsyncView";
-import { Field } from "../components/Field";
-import { Notice } from "../components/Notice";
+import { AsyncView } from "../components/common/AsyncView";
+import { Field } from "../components/common/Field";
+import { Notice } from "../components/common/Notice";
 import { useAction } from "../hooks/useAction";
 import { useAsync } from "../hooks/useAsync";
-import { splitList } from "../text";
+import { splitList } from "../utils/splitList";
 
 const EMPTY = { name: "", codes: "", keywords: "" };
 

@@ -1,10 +1,10 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { todayUtc } from "../format";
-import { PAPER, pageOf } from "../test/data";
-import { openApp } from "../test/render";
-import { fakeServer } from "../test/server";
+import { todayUtc } from "../utils/dates";
+import { PAPER, pageOf } from "../test/fixtures";
+import { openApp } from "../test/openApp";
+import { fakeServer } from "../test/fakeServer";
 
 const REPLIES = {
   "GET /api/papers": { body: pageOf([PAPER], 25) },

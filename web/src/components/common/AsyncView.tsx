@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { Async } from "../hooks/useAsync";
+import type { Async } from "../../hooks/useAsync";
 import { Notice } from "./Notice";
 
 interface Props<T> {

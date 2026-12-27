@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { listAlerts, markRead } from "../api/notifications";
 import type { Page, Alert } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
-import { AsyncView } from "../components/AsyncView";
-import { Pagination } from "../components/Pagination";
-import { formatDate } from "../format";
+import { AsyncView } from "../components/common/AsyncView";
+import { Pagination } from "../components/common/Pagination";
+import { formatDate } from "../utils/dates";
 import { useAsync } from "../hooks/useAsync";
 
 export function NotificationsPage() {

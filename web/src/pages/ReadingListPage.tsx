@@ -3,14 +3,14 @@ import { Link } from "react-router-dom";
 
 import { listReadingList } from "../api/readingList";
 import type { ReadingItem } from "../api/types";
-import { AsyncView } from "../components/AsyncView";
-import { Notice } from "../components/Notice";
-import { Pagination } from "../components/Pagination";
-import { ReadingControls } from "../components/ReadingControls";
-import { formatDate } from "../format";
+import { AsyncView } from "../components/common/AsyncView";
+import { Notice } from "../components/common/Notice";
+import { Pagination } from "../components/common/Pagination";
+import { ReadingControls } from "../components/papers/ReadingControls";
+import { formatDate } from "../utils/dates";
 import { useAction } from "../hooks/useAction";
 import { useAsync } from "../hooks/useAsync";
-import { STATUS_LABELS } from "../readingStatus";
+import { STATUS_LABELS } from "../utils/readingStatus";
 
 export function ReadingListPage() {
   const [filter, setFilter] = useState({ status: "", page: 1 });

@@ -4,13 +4,13 @@ import type { FormEvent } from "react";
 import { listCategories } from "../api/categories";
 import { getPreferences, savePreferences } from "../api/notifications";
 import type { Category, SavedPreferences } from "../api/types";
-import { AsyncView } from "../components/AsyncView";
-import { EmailVerification } from "../components/EmailVerification";
-import { Field } from "../components/Field";
-import { Notice } from "../components/Notice";
+import { AsyncView } from "../components/common/AsyncView";
+import { EmailVerification } from "../components/alerts/EmailVerification";
+import { Field } from "../components/common/Field";
+import { Notice } from "../components/common/Notice";
 import { useAction } from "../hooks/useAction";
 import { useAsync } from "../hooks/useAsync";
-import { splitList } from "../text";
+import { splitList } from "../utils/splitList";
 
 export function AlertSettingsPage() {
   const settings = useAsync(

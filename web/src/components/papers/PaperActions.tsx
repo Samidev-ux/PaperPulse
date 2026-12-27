@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { ratePaper, reactToPaper } from "../api/papers";
-import type { PaperDetail, ReactionKind } from "../api/types";
-import { useAction } from "../hooks/useAction";
-import { Notice } from "./Notice";
+import { ratePaper, reactToPaper } from "../../api/papers";
+import type { PaperDetail, ReactionKind } from "../../api/types";
+import { useAction } from "../../hooks/useAction";
+import { Notice } from "../common/Notice";
 import { ReadingControls } from "./ReadingControls";
 
 const STAR_CHOICES = [1, 2, 3, 4, 5];

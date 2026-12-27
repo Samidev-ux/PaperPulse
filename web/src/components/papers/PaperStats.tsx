@@ -1,5 +1,5 @@
-import type { Paper } from "../api/types";
-import { formatDate } from "../format";
+import type { Paper } from "../../api/types";
+import { formatDate } from "../../utils/dates";
 
 export function PaperStats({ paper }: { paper: Paper }) {
   const stars =

@@ -4,18 +4,16 @@ import { Link, useSearchParams } from "react-router-dom";
 import { listCategories } from "../api/categories";
 import { searchPapers } from "../api/papers";
 import type { PaperSort } from "../api/types";
-import { AsyncView } from "../components/AsyncView";
-import { Pagination } from "../components/Pagination";
-import { PaperFilters } from "../components/PaperFilters";
-import type { Filters } from "../components/PaperFilters";
-import { PaperStats } from "../components/PaperStats";
-import { todayUtc } from "../format";
+import { AsyncView } from "../components/common/AsyncView";
+import { Pagination } from "../components/common/Pagination";
+import { PaperFilters } from "../components/papers/PaperFilters";
+import type { Filters } from "../components/papers/PaperFilters";
+import { PaperStats } from "../components/papers/PaperStats";
+import { todayUtc } from "../utils/dates";
 import { useAsync } from "../hooks/useAsync";
 
-/** The search lives in the address, so Back, reload and bookmarks keep it. */
-export function PapersPage() {
-  const [params, setParams] = useSearchParams();
-  const newToday = params.get("new") === "1";
+function readSearch(search: string) {
+  const params = new URLSearchParams(search);
   const filters: Filters = {
     q: params.get("q") ?? "",
     from: params.get("from") ?? "",
@@ -23,16 +21,21 @@ export function PapersPage() {
     categoryId: params.get("categoryId") ?? "",
     sort: (params.get("sort") as PaperSort | null) ?? "relevant",
   };
+  return { filters, newToday: params.get("new") === "1", page: Number(params.get("page")) || 1 };
+}
 
+/** The search lives in the address, so Back, reload and bookmarks keep it. */
+export function PapersPage() {
+  const [params, setParams] = useSearchParams();
   const search = params.toString();
+  const { filters, newToday } = readSearch(search);
   const papers = useAsync(
     useCallback(() => {
-      const current = new URLSearchParams(search);
+      const current = readSearch(search);
       return searchPapers({
-        ...Object.fromEntries(current),
-        addedOn: current.get("new") === "1" ? todayUtc() : undefined,
-        sort: (current.get("sort") as PaperSort | null) ?? "relevant",
-        page: Number(current.get("page")) || 1,
+        ...current.filters,
+        addedOn: current.newToday ? todayUtc() : undefined,
+        page: current.page,
       });
     }, [search]),
   );
