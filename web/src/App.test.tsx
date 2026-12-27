@@ -1,28 +1,16 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { App } from "./App";
-import { AuthProvider } from "./auth/AuthContext";
+import { openApp } from "./test/render";
 import { fakeServer } from "./test/server";
-
-function open(path: string) {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </MemoryRouter>,
-  );
-  return userEvent.setup();
-}
 
 const SESSION = { token: "t", role: "USER", username: "newbie" };
 
 test("logs in and out", async () => {
-  const requests = fakeServer({ "POST /api/auth/login": { body: SESSION } });
-  const user = open("/");
+  const requests = fakeServer({
+    "POST /api/auth/login": { body: SESSION },
+  });
+  const user = openApp("/");
 
   await user.type(screen.getByLabelText("Email"), "new@example.com");
   await user.type(screen.getByLabelText("Password"), "Strong@123");
@@ -38,7 +26,7 @@ test("shows the server's reason when login fails", async () => {
   fakeServer({
     "POST /api/auth/login": { status: 401, body: { error: "Incorrect email or password." } },
   });
-  const user = open("/login");
+  const user = openApp("/login");
 
   await user.type(screen.getByLabelText("Email"), "new@example.com");
   await user.type(screen.getByLabelText("Password"), "wrong");
@@ -49,7 +37,7 @@ test("shows the server's reason when login fails", async () => {
 
 test("does not sign up when the passwords differ", async () => {
   const requests = fakeServer({});
-  const user = open("/signup");
+  const user = openApp("/signup");
 
   await user.type(screen.getByLabelText(/Username/), "newbie");
   await user.type(screen.getByLabelText("Email"), "new@example.com");

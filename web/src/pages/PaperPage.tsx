@@ -1,0 +1,43 @@
+import { useCallback } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+
+import { getPaper } from "../api/papers";
+import { AsyncView } from "../components/AsyncView";
+import { PaperStats } from "../components/PaperStats";
+import { useAsync } from "../hooks/useAsync";
+
+export function PaperPage() {
+  const paperId = Number(useParams().paperId);
+  const navigate = useNavigate();
+  const paper = useAsync(useCallback(() => getPaper(paperId), [paperId]));
+
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <AsyncView state={paper}>
+        {(detail) => (
+          <article>
+            <h1>{detail.title}</h1>
+            <PaperStats paper={detail} />
+            <p>{detail.authors.join(", ")}</p>
+            <p>
+              <a href={detail.paperUrl} target="_blank" rel="noreferrer">
+                Read on arXiv
+              </a>
+            </p>
+            <section className="card">
+              <h2>Summary</h2>
+              <p className="prose">{detail.summary}</p>
+            </section>
+            <section className="card">
+              <h2>Abstract</h2>
+              <p>{detail.abstract}</p>
+            </section>
+          </article>
+        )}
+      </AsyncView>
+    </>
+  );
+}

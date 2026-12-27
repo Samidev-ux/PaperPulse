@@ -2,9 +2,13 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
-import { HomePage } from "./pages/HomePage";
+import type { NavItem } from "./components/Layout";
 import { LoginPage } from "./pages/LoginPage";
+import { PaperPage } from "./pages/PaperPage";
+import { PapersPage } from "./pages/PapersPage";
 import { SignUpPage } from "./pages/SignUpPage";
+
+const USER_NAV: NavItem[] = [{ to: "/papers", label: "Papers" }];
 
 export function App() {
   const { session } = useAuth();
@@ -21,9 +25,10 @@ export function App() {
 
   return (
     <Routes>
-      <Route element={<Layout items={[]} />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+      <Route element={<Layout items={USER_NAV} />}>
+        <Route path="/papers" element={<PapersPage />} />
+        <Route path="/papers/:paperId" element={<PaperPage />} />
+        <Route path="*" element={<Navigate to="/papers" replace />} />
       </Route>
     </Routes>
   );
