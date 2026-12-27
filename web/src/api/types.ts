@@ -52,3 +52,28 @@ export interface PaperDetail extends Paper {
   myReaction: ReactionKind | null;
   readingStatus: ReadingStatus | null;
 }
+
+export interface ReadingItem {
+  paperId: number;
+  title: string;
+  status: ReadingStatus;
+  savedAt: string;
+}
+
+export interface Alert {
+  notificationId: number;
+  paperId: number | null;
+  message: string;
+  createdAt: string;
+  isRead: boolean;
+}
+
+export interface Preferences {
+  categoryIds: number[];
+  keywords: string[];
+  emailEnabled: boolean;
+}
+
+export interface SavedPreferences extends Preferences {
+  emailVerified: boolean;
+}

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { getPaper } from "../api/papers";
 import { AsyncView } from "../components/AsyncView";
+import { PaperActions } from "../components/PaperActions";
 import { PaperStats } from "../components/PaperStats";
 import { useAsync } from "../hooks/useAsync";
 
@@ -27,6 +28,7 @@ export function PaperPage() {
                 Read on arXiv
               </a>
             </p>
+            <PaperActions paper={detail} onChanged={paper.reload} />
             <section className="card">
               <h2>Summary</h2>
               <p className="prose">{detail.summary}</p>
