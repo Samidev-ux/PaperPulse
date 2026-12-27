@@ -31,3 +31,10 @@ anything unusable falls back to rules. Calls are limited per run.
 ## Email
 
 Alerts are emailed only to verified addresses. SMTP login and STARTTLS are optional settings.
+
+## Web frontend
+
+- `web/src/api` is the only code that calls the server; `types.ts` mirrors the server's schemas.
+- Pages compose small components; `useAsync` loads data and `useAction` runs changes.
+- The server serves the built app, so there is one address and no cross-origin setup.
+- The login token is kept in `sessionStorage` and ends with the tab.

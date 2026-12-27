@@ -40,8 +40,11 @@ export function FetchPage() {
       <AsyncView state={logs}>
         {(result) => (
           <>
-            {result.items.length === 0 && <p>No fetches yet.</p>}
-            <LogTable logs={result.items} nameOf={nameOf} />
+            {result.items.length === 0 ? (
+              <p>No fetches yet.</p>
+            ) : (
+              <LogTable logs={result.items} nameOf={nameOf} />
+            )}
             <Pagination page={result} onChange={setPage} />
           </>
         )}
