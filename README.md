@@ -133,6 +133,7 @@ You need Git and Python 3.12 or newer. No database server is needed with SQLite.
 Email alerts go to an SMTP server on `localhost:1025`. To see them, run [MailHog](https://github.com/mailhog/MailHog) and open http://localhost:8025. Without it, alerts still show in the client and the email is retried later.
 
 Log in as admin with `admin@example.com` and the password you set, or sign up as a new user.
+
 ### Demo without internet
 
 After step 4, run `python -m scripts.seed_demo` to add made-up sample papers, and set `SCHEDULER_ENABLED=false` in `.env`. Then start the server and client as above.
@@ -168,3 +169,7 @@ mypy server client scripts tests
 | `scripts` | Seed script |
 | `migrations` | Alembic migrations |
 | `tests` | Unit tests and API tests |
+
+## Working on a change
+
+Keep `main` and `dev` as they are. Make the change on a new branch, then open a pull request into `dev`.
