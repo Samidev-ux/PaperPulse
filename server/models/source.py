@@ -8,7 +8,7 @@ from server.domain.enums import SourceKind, SourceStatus
 
 NAME_MAX_LENGTH = 60
 URL_MAX_LENGTH = 300
-API_KEY_MAX_LENGTH = 200
+STORED_API_KEY_MAX_LENGTH = 500  # encrypted keys are longer than the keys
 
 
 class Source(Base):
@@ -20,7 +20,7 @@ class Source(Base):
     name: Mapped[str] = mapped_column(String(NAME_MAX_LENGTH), unique=True)
     kind: Mapped[SourceKind] = mapped_column(Enum(SourceKind, native_enum=False))
     base_url: Mapped[str] = mapped_column(String(URL_MAX_LENGTH))
-    api_key: Mapped[str] = mapped_column(String(API_KEY_MAX_LENGTH), default="")
+    api_key: Mapped[str] = mapped_column(String(STORED_API_KEY_MAX_LENGTH), default="")
     is_active: Mapped[bool] = mapped_column(default=True)
     last_status: Mapped[SourceStatus] = mapped_column(
         Enum(SourceStatus, native_enum=False), default=SourceStatus.NEVER_RUN

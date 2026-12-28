@@ -14,6 +14,7 @@ from server.domain.exceptions import (
     InvalidInputError,
     NotFoundError,
     PermissionDeniedError,
+    TooManyAttemptsError,
 )
 
 _STATUS_BY_ERROR: dict[type[DomainError], HTTPStatus] = {
@@ -23,6 +24,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], HTTPStatus] = {
     InvalidInputError: HTTPStatus.UNPROCESSABLE_ENTITY,
     AuthenticationError: HTTPStatus.UNAUTHORIZED,
     PermissionDeniedError: HTTPStatus.FORBIDDEN,
+    TooManyAttemptsError: HTTPStatus.TOO_MANY_REQUESTS,
 }
 _DEFAULT_VALIDATION_MESSAGE = "Invalid request."
 

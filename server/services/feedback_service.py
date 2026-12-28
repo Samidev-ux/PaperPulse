@@ -7,7 +7,7 @@ from server.domain.rating_rules import MAX_STARS, MIN_STARS, REVIEW_MAX_LENGTH
 from server.models import Rating, Reaction
 from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.paper_repository import PaperRepository
-from server.services.lookups import require_paper
+from server.services.paper_checks import require_paper
 
 
 class FeedbackService:

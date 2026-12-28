@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from server.api.schemas.base import ApiModel
+from server.core.encryption import SecretCipher
 from server.domain.enums import SourceKind, SourceStatus
 from server.models import Source
 
@@ -29,13 +30,13 @@ class SourceResponse(ApiModel):
     paused_until: datetime | None
 
     @classmethod
-    def from_source(cls, source: Source) -> "SourceResponse":
+    def from_source(cls, source: Source, cipher: SecretCipher) -> "SourceResponse":
         return cls(
             source_id=source.id,
             name=source.name,
             kind=source.kind,
             base_url=source.base_url,
-            api_key=mask_api_key(source.api_key),
+            api_key=mask_api_key(cipher.decrypt(source.api_key)),
             is_active=source.is_active,
             last_status=source.last_status,
             last_accessed_at=source.last_accessed_at,

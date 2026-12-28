@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     jwt_expiry_minutes: int = 120
+    login_attempt_limit: int = 5
+    login_lock_minutes: int = 15
 
     seed_admin_username: str = "admin"
     seed_admin_email: str = "admin@example.com"

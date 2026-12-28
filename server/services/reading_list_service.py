@@ -7,7 +7,7 @@ from server.domain.reading_rules import can_change
 from server.models import Paper, ReadingItem
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.reading_list_repository import ReadingListRepository
-from server.services.lookups import require_paper
+from server.services.paper_checks import require_paper
 
 
 class ReadingListService:

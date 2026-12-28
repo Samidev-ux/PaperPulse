@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, Query, Request
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from server.core.config import Settings
 from server.core.database import session_scope
+from server.core.encryption import SecretCipher
 from server.core.security import TokenClaims, TokenService
 from server.domain.enums import Role
 from server.domain.exceptions import AuthenticationError, PermissionDeniedError
@@ -26,7 +28,7 @@ from server.repositories.ranking import RelevanceScorer
 from server.repositories.reading_list_repository import ReadingListRepository
 from server.repositories.source_repository import SourceRepository
 from server.repositories.user_repository import UserRepository
-from server.services.auth_service import AuthService
+from server.services.auth_service import AuthService, LockoutPolicy
 from server.services.category_service import CategoryService
 from server.services.email_verification_service import EmailVerificationService
 from server.services.feedback_service import FeedbackService
@@ -45,6 +47,7 @@ class AppContext:
     session_factory: sessionmaker[Session]
     token_service: TokenService
     fetch_runner: FetchRunner
+    cipher: SecretCipher
 
 
 def get_context(request: Request) -> AppContext:
@@ -83,11 +86,16 @@ def require_admin(claims: CurrentClaims) -> TokenClaims:
 
 
 def get_auth_service(session: SessionDep, context: ContextDep) -> AuthService:
-    return AuthService(UserRepository(session), context.token_service)
+    settings = context.settings
+    lockout = LockoutPolicy(
+        attempt_limit=settings.login_attempt_limit,
+        duration=timedelta(minutes=settings.login_lock_minutes),
+    )
+    return AuthService(UserRepository(session), context.token_service, lockout)
 
 
-def get_source_service(session: SessionDep) -> SourceService:
-    return SourceService(SourceRepository(session))
+def get_source_service(session: SessionDep, context: ContextDep) -> SourceService:
+    return SourceService(SourceRepository(session), context.cipher)
 
 
 def get_category_service(session: SessionDep) -> CategoryService:

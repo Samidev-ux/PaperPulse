@@ -4,7 +4,7 @@ from server.domain.exceptions import InvalidInputError
 from server.models import NotificationPreference
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.notification_repository import NotificationRepository
-from server.services.text import unique_non_empty
+from server.services.input_cleaning import unique_non_empty
 
 MAX_KEYWORDS = 20
 MAX_KEYWORD_LENGTH = 50

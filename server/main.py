@@ -19,6 +19,7 @@ from server.api.routers import (
 from server.api.web_app import mount_web_app
 from server.core.config import Settings, get_settings
 from server.core.database import build_engine, build_session_factory
+from server.core.encryption import SecretCipher
 from server.core.logging_config import configure_logging
 from server.core.security import TokenService
 from server.jobs.scheduler import FetchScheduler
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             settings.jwt_secret, settings.jwt_algorithm, settings.jwt_expiry_minutes
         ),
         fetch_runner=fetch_runner,
+        cipher=SecretCipher(settings.jwt_secret),
     )
 
     register_error_handlers(app)
