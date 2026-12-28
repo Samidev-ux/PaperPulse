@@ -153,7 +153,7 @@ mypy server client scripts tests
 
 | Folder | Holds |
 | --- | --- |
-| `server/ai` | The AI interface, HuggingFace adapter, prompts and fallback |
+| `server/ai` | The AI interface, chat-model adapter, prompts and fallback |
 | `server/api` | Routers, request and response schemas, dependencies, error handlers |
 | `server/jobs` | The fetch scheduler |
 | `server/notifications` | Alert channels: console and email |
