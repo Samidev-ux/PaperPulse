@@ -4,8 +4,8 @@ from typing import Any
 import pytest
 
 from server.ai.base import AIError, IAIService, Summary
+from server.ai.chat_model_adapter import ChatModelAdapter
 from server.ai.fallback import RuleBasedFallback
-from server.ai.huggingface_adapter import HuggingFaceAdapter
 from server.ai.resilient import ResilientAIService
 from server.core.config import Settings
 
@@ -30,8 +30,8 @@ class DownService(IAIService):
         raise AIError("down")
 
 
-def adapter(reply: str) -> HuggingFaceAdapter:
-    return HuggingFaceAdapter(FakeClient(reply), "model")  # type: ignore[arg-type]
+def adapter(reply: str) -> ChatModelAdapter:
+    return ChatModelAdapter(FakeClient(reply), "model")  # type: ignore[arg-type]
 
 
 def test_summary_is_read_from_fenced_json() -> None:

@@ -31,8 +31,6 @@ class ApiClient:
         self._http = requests.Session()
         self._token: str | None = None
 
-    # Authentication
-
     def register(self, username: str, email: str, password: str) -> JsonObject:
         body = {"username": username, "email": email, "password": password}
         return self._request("POST", "/api/auth/register", json=body)
@@ -45,12 +43,8 @@ class ApiClient:
     def logout(self) -> None:
         self._token = None
 
-    # Categories
-
     def list_categories(self) -> list[JsonObject]:
         return self._items("/api/categories")
-
-    # Papers and reading list
 
     def search_papers(self, page: int, filters: JsonObject) -> JsonObject:
         return self._request(
@@ -86,8 +80,6 @@ class ApiClient:
         params = {**filters, "page": page, "pageSize": _LIST_PAGE_SIZE}
         return self._request("GET", "/api/reading-list", params=params)
 
-    # Notifications
-
     def list_notifications(self, page: int) -> JsonObject:
         return self._request(
             "GET", "/api/notifications", params={"page": page, "pageSize": _LOG_PAGE_SIZE}
@@ -109,8 +101,6 @@ class ApiClient:
     def verify_email(self, code: str) -> JsonObject:
         return self._request("POST", "/api/auth/email/verify", json={"code": code})
 
-    # Admin
-
     def list_sources(self) -> list[JsonObject]:
         return self._items("/api/admin/sources")
 
@@ -129,8 +119,6 @@ class ApiClient:
 
     def list_fetch_logs(self) -> list[JsonObject]:
         return self._items("/api/admin/fetch-logs", {"pageSize": _LOG_PAGE_SIZE})
-
-    # Plumbing
 
     def _items(self, path: str, params: JsonObject = _ALL_ON_ONE_PAGE) -> list[JsonObject]:
         items: list[JsonObject] = self._request("GET", path, params=params)["items"]

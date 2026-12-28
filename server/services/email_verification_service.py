@@ -34,7 +34,10 @@ class EmailVerificationService:
             raise ConflictError("A code was just sent. Please wait a minute.")
 
         code = f"{secrets.randbelow(10**CODE_DIGITS):0{CODE_DIGITS}d}"
-        body = f"Your PaperPulse verification code is {code}. It expires in 15 minutes."
+        body = (
+            f"Your PaperPulse verification code is {code}. "
+            f"It expires in {CODE_LIFETIME.seconds // 60} minutes."
+        )
         if not self._mailer.send(user.email, "PaperPulse: verify your email", body):
             raise DeliveryError("The email could not be sent. Try again later.")
         user.email_code_hash = hash_password(code)
