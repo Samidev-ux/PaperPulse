@@ -13,8 +13,8 @@ export function PaperStats({ paper }: { paper: Paper }) {
         {paper.category}
       </span>
       <span>{formatDate(paper.publishedAt)}</span>
-      <span>Cited {paper.citationCount}</span>
-      <span>{stars}</span>
+      <span className="stat-citations">Cited {paper.citationCount}</span>
+      <span className="stat-rating">{stars}</span>
       <span>👍 {paper.likes}</span>
       <span>👎 {paper.dislikes}</span>
     </p>

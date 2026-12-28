@@ -12,7 +12,7 @@ SUMMARY_KEYS = ("problem", "approach", "result")
 MAX_ANSWER_TOKENS = 1000  # reasoning models spend part of this before answering
 
 
-class HuggingFaceAdapter(IAIService):
+class ChatModelAdapter(IAIService):
     def __init__(self, client: InferenceClient, model: str) -> None:
         self._client = client
         self._model = model
