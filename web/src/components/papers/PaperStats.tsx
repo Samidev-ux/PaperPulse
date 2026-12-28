@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
+
 import type { Paper } from "../../api/types";
+import { categoryHue } from "../../utils/categoryHue";
 import { formatDate } from "../../utils/dates";
 
 export function PaperStats({ paper }: { paper: Paper }) {
@@ -6,7 +9,9 @@ export function PaperStats({ paper }: { paper: Paper }) {
     paper.averageStars === null ? "Not rated" : `★ ${paper.averageStars} (${paper.ratingCount})`;
   return (
     <p className="muted meta">
-      <span className="badge">{paper.category}</span>
+      <span className="badge" style={{ "--hue": categoryHue(paper.category) } as CSSProperties}>
+        {paper.category}
+      </span>
       <span>{formatDate(paper.publishedAt)}</span>
       <span>Cited {paper.citationCount}</span>
       <span>{stars}</span>
