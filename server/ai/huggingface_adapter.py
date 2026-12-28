@@ -1,4 +1,4 @@
-"""HuggingFace-hosted model behind the IAIService interface."""
+"""A hosted chat model (Hugging Face or OpenAI-compatible) behind the IAIService interface."""
 
 import json
 from typing import Any
@@ -9,7 +9,7 @@ from server.ai.base import AIError, IAIService, Summary
 from server.ai.prompts import CATEGORY_PROMPT, SUMMARY_PROMPT, paper_text
 
 SUMMARY_KEYS = ("problem", "approach", "result")
-MAX_ANSWER_TOKENS = 250
+MAX_ANSWER_TOKENS = 1000  # reasoning models spend part of this before answering
 
 
 class HuggingFaceAdapter(IAIService):

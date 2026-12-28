@@ -26,7 +26,7 @@ class FetchFollowUp:
     def refresh_stored_papers(self, beat: LockHeartbeat) -> None:
         papers = PaperRepository(self._session)
         CitationRefresher(papers, self._citations).refresh(self._settings.citation_refresh_per_run)
-        if self._settings.hf_api_token:
+        if self._settings.ai_api_key:
             classifier = PaperClassifier(CategoryRepository(self._session).list_all(), self._ai)
             SummaryRefresher(papers, classifier, self._ai).refresh(
                 self._settings.summary_refresh_per_run, beat.check
