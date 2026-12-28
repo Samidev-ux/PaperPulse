@@ -5,7 +5,7 @@ import re
 from server.domain.exceptions import ConflictError, InvalidInputError
 from server.models import Category
 from server.repositories.category_repository import CategoryRepository
-from server.services.text import unique_non_empty
+from server.services.input_cleaning import unique_non_empty
 
 # arXiv codes look like cs.CL, stat.ML, q-bio.NC or astro-ph.
 ARXIV_CODE_PATTERN = re.compile(r"^[a-z-]+(\.[A-Za-z-]+)?$")

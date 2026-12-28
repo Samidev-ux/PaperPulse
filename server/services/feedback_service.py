@@ -7,7 +7,7 @@ from server.domain.rating_rules import MAX_STARS, MIN_STARS, REVIEW_MAX_LENGTH
 from server.models import Rating, Reaction
 from server.repositories.feedback_repository import FeedbackRepository
 from server.repositories.paper_repository import PaperRepository
-from server.services.lookups import require_paper
+from server.services.paper_checks import require_paper
 
 
 class FeedbackService:
@@ -36,3 +36,17 @@ class FeedbackService:
         )
         reaction.kind = kind
         self._feedback.save(reaction)
+
+    # Removing something that is not there succeeds, so a repeated click is harmless.
+
+    def remove_rating(self, user_id: int, paper_id: int) -> None:
+        require_paper(self._papers, paper_id)
+        rating = self._feedback.find_rating(user_id, paper_id)
+        if rating:
+            self._feedback.delete(rating)
+
+    def remove_reaction(self, user_id: int, paper_id: int) -> None:
+        require_paper(self._papers, paper_id)
+        reaction = self._feedback.find_reaction(user_id, paper_id)
+        if reaction:
+            self._feedback.delete(reaction)

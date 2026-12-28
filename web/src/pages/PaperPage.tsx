@@ -1,20 +1,23 @@
 import { useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getPaper } from "../api/papers";
 import { AsyncView } from "../components/common/AsyncView";
 import { PaperActions } from "../components/papers/PaperActions";
 import { PaperStats } from "../components/papers/PaperStats";
+import { PaperSummary } from "../components/papers/PaperSummary";
 import { useAsync } from "../hooks/useAsync";
 
 export function PaperPage() {
   const paperId = Number(useParams().paperId);
   const navigate = useNavigate();
+  // "default" means this page was opened directly, so there is nothing to go back to.
+  const openedDirectly = useLocation().key === "default";
   const paper = useAsync(useCallback(() => getPaper(paperId), [paperId]));
 
   return (
     <>
-      <button type="button" onClick={() => navigate(-1)}>
+      <button type="button" onClick={() => (openedDirectly ? navigate("/papers") : navigate(-1))}>
         Back
       </button>
       <AsyncView state={paper}>
@@ -28,15 +31,15 @@ export function PaperPage() {
                 Read on arXiv
               </a>
             </p>
-            <PaperActions paper={detail} onChanged={paper.reload} />
             <section className="card">
               <h2>Summary</h2>
-              <p className="prose">{detail.summary}</p>
+              <PaperSummary text={detail.summary} />
             </section>
             <section className="card">
               <h2>Abstract</h2>
               <p>{detail.abstract}</p>
             </section>
+            <PaperActions paper={detail} onChanged={paper.reload} />
           </article>
         )}
       </AsyncView>

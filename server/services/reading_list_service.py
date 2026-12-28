@@ -7,7 +7,7 @@ from server.domain.reading_rules import can_change
 from server.models import Paper, ReadingItem
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.reading_list_repository import ReadingListRepository
-from server.services.lookups import require_paper
+from server.services.paper_checks import require_paper
 
 
 class ReadingListService:
@@ -20,6 +20,12 @@ class ReadingListService:
         if self._items.find(user_id, paper_id):
             raise ConflictError("This paper is already on your reading list.")
         self._items.save(ReadingItem(user_id=user_id, paper_id=paper_id))
+
+    def remove(self, user_id: int, paper_id: int) -> None:
+        require_paper(self._papers, paper_id)
+        item = self._items.find(user_id, paper_id)
+        if item:
+            self._items.delete(item)
 
     def change_status(self, user_id: int, paper_id: int, status: ReadingStatus) -> None:
         item = self._items.find(user_id, paper_id)

@@ -38,3 +38,10 @@ Alerts are emailed only to verified addresses. SMTP login and STARTTLS are optio
 - Pages compose small components; `useAsync` loads data and `useAction` runs changes.
 - The server serves the built app, so there is one address and no cross-origin setup.
 - The login token is kept in `sessionStorage` and ends with the tab.
+
+## Security
+
+- Passwords and email codes are hashed. Source API keys are encrypted with a key derived from
+  `JWT_SECRET`; after changing that secret, enter the keys again.
+- Five wrong passwords in a row lock an account for 15 minutes. The trade-off: someone who knows
+  an email address can lock that account for that long.

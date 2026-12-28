@@ -24,7 +24,7 @@ The database is the single source of truth. A paper that already exists is skipp
 - Every list is paged.
 - Alerts by followed category and keyword after each fetch, shown in the client and sent as one email digest. A paper alerts each user once, and unsent email is retried.
 - Admins are alerted when a source rejects its API key.
-- A three-line summary for each new paper, and an AI category when the rules cannot decide. Without `HF_API_TOKEN` in `.env`, or if the provider fails, the summary is the opening of the abstract.
+- A three-line summary for each new paper, and an AI category when the rules cannot decide. The provider is Hugging Face, or any OpenAI-compatible API such as Groq (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). Without a key in `.env`, or if the provider fails, the summary is the opening of the abstract.
 - Admins can view sources and their status, update a source URL or API key, and turn a source on or off.
 - Admins can add a category; its last 7 days of papers are fetched straight away.
 - Fetching from arXiv, with Semantic Scholar citation counts, no duplicate papers, and rule-based categories.
@@ -34,6 +34,7 @@ The database is the single source of truth. A paper that already exists is skipp
 - "New today" lists the papers PaperPulse stored today.
 - Alerts are emailed only after you verify your address (Alert settings); unread alerts are marked `*`.
 - SMTP login and STARTTLS are supported for a real mail server.
+- A like, dislike, rating or saved paper can be taken back.
 - Citation counts are refreshed, and rule-based summaries are redone by AI when a token is set.
 - More than one server process can run against one database; only one fetches at a time.
 

@@ -19,6 +19,7 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "requests>=2.32",
     "huggingface_hub>=0.26",
+    "cryptography>=44",
 ]
 
 [project.optional-dependencies]

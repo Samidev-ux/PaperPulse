@@ -67,6 +67,15 @@ class ApiClient:
     def react(self, paper_id: int, kind: str) -> JsonObject:
         return self._request("PUT", f"/api/papers/{paper_id}/reaction", json={"kind": kind})
 
+    def remove_rating(self, paper_id: int) -> JsonObject:
+        return self._request("DELETE", f"/api/papers/{paper_id}/rating")
+
+    def remove_reaction(self, paper_id: int) -> JsonObject:
+        return self._request("DELETE", f"/api/papers/{paper_id}/reaction")
+
+    def remove_from_reading_list(self, paper_id: int) -> JsonObject:
+        return self._request("DELETE", f"/api/reading-list/{paper_id}")
+
     def save_paper(self, paper_id: int) -> JsonObject:
         return self._request("POST", "/api/reading-list", json={"paperId": paper_id})
 

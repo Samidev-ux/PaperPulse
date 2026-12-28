@@ -25,3 +25,5 @@ class User(Base):
     email_code_hash: Mapped[str | None] = mapped_column(String(PASSWORD_HASH_MAX_LENGTH))
     email_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     email_code_attempts: Mapped[int] = mapped_column(default=0)
+    login_attempts: Mapped[int] = mapped_column(default=0)  # since the last success
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

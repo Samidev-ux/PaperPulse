@@ -2,12 +2,14 @@
 
 from dataclasses import dataclass
 
+from server.core.encryption import SecretCipher
 from server.domain.enums import SourceStatus
 from server.domain.exceptions import InvalidInputError, NotFoundError
 from server.models import Source
 from server.repositories.source_repository import SourceRepository
 
 _URL_SCHEMES = ("http://", "https://")
+API_KEY_MAX_LENGTH = 200
 
 
 @dataclass(frozen=True)
@@ -20,8 +22,9 @@ class SourceUpdate:
 
 
 class SourceService:
-    def __init__(self, sources: SourceRepository) -> None:
+    def __init__(self, sources: SourceRepository, cipher: SecretCipher) -> None:
         self._sources = sources
+        self._cipher = cipher
 
     def list_sources(self) -> list[Source]:
         return self._sources.list_all()
@@ -37,7 +40,7 @@ class SourceService:
         if update.base_url is not None:
             source.base_url = self._validated_url(update.base_url)
         if update.api_key is not None:
-            source.api_key = update.api_key.strip()
+            source.api_key = self._cipher.encrypt(self._validated_key(update.api_key))
             source.last_status = SourceStatus.NEVER_RUN
         if update.is_active is not None:
             source.is_active = update.is_active
@@ -45,6 +48,13 @@ class SourceService:
             source.consecutive_failures = 0
             source.paused_until = None
         return self._sources.save(source)
+
+    @staticmethod
+    def _validated_key(api_key: str) -> str:
+        cleaned = api_key.strip()
+        if len(cleaned) > API_KEY_MAX_LENGTH:
+            raise InvalidInputError(f"An API key is at most {API_KEY_MAX_LENGTH} characters.")
+        return cleaned
 
     @staticmethod
     def _validated_url(url: str) -> str:

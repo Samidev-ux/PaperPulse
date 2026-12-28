@@ -83,3 +83,37 @@ test("saves alert settings and offers email verification", async () => {
   });
   expect(requests.at(-1)?.key).toBe("POST /api/auth/email/code");
 });
+
+test("shows why an action on a paper failed", async () => {
+  fakeServer({
+    "GET /api/papers/7": { body: PAPER },
+    "POST /api/reading-list": { status: 409, body: { error: "Already on your reading list." } },
+  });
+  const user = openApp("/papers/7", "USER");
+
+  await user.click(await screen.findByRole("button", { name: "Save to reading list" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Already on your reading list.");
+});
+
+test("takes back a like, a rating and a saved paper", async () => {
+  const mine = { ...PAPER, myReaction: "LIKE", myStars: 4, readingStatus: "UNREAD" };
+  const requests = fakeServer({
+    "GET /api/papers/7": { body: mine },
+    "DELETE /api/papers/7/reaction": OK,
+    "DELETE /api/papers/7/rating": OK,
+    "DELETE /api/reading-list/7": OK,
+  });
+  const user = openApp("/papers/7", "USER");
+
+  await user.click(await screen.findByRole("button", { name: /^👍/ }));
+  await user.click(screen.getByRole("button", { name: "Remove rating" }));
+  await user.click(screen.getByRole("button", { name: "Remove from reading list" }));
+
+  const removed = requests.filter((r) => r.key.startsWith("DELETE")).map((r) => r.url);
+  expect(removed).toEqual([
+    "/api/papers/7/reaction",
+    "/api/papers/7/rating",
+    "/api/reading-list/7",
+  ]);
+});

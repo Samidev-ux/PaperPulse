@@ -9,6 +9,10 @@ class DeliveryError(DomainError):
     """An outside service needed for the request did not accept it."""
 
 
+class TooManyAttemptsError(DomainError):
+    """Sign-in is locked for a while after repeated wrong passwords."""
+
+
 class NotFoundError(DomainError):
     """The requested record does not exist."""
 

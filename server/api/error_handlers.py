@@ -5,6 +5,7 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 from server.domain.exceptions import (
     AuthenticationError,
@@ -14,6 +15,7 @@ from server.domain.exceptions import (
     InvalidInputError,
     NotFoundError,
     PermissionDeniedError,
+    TooManyAttemptsError,
 )
 
 _STATUS_BY_ERROR: dict[type[DomainError], HTTPStatus] = {
@@ -23,6 +25,7 @@ _STATUS_BY_ERROR: dict[type[DomainError], HTTPStatus] = {
     InvalidInputError: HTTPStatus.UNPROCESSABLE_ENTITY,
     AuthenticationError: HTTPStatus.UNAUTHORIZED,
     PermissionDeniedError: HTTPStatus.FORBIDDEN,
+    TooManyAttemptsError: HTTPStatus.TOO_MANY_REQUESTS,
 }
 _DEFAULT_VALIDATION_MESSAGE = "Invalid request."
 
@@ -49,6 +52,13 @@ async def _handle_validation_error(_request: Request, error: Exception) -> JSONR
     return JSONResponse(status_code=HTTPStatus.UNPROCESSABLE_ENTITY, content=error_body(message))
 
 
+async def _handle_duplicate(_request: Request, _error: Exception) -> JSONResponse:
+    """Two identical requests at once: the database's unique rules stop the second."""
+    message = "That was already saved. Refresh and try again."
+    return JSONResponse(status_code=HTTPStatus.CONFLICT, content=error_body(message))
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, _handle_domain_error)
     app.add_exception_handler(RequestValidationError, _handle_validation_error)
+    app.add_exception_handler(IntegrityError, _handle_duplicate)

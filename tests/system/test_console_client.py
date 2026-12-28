@@ -45,7 +45,8 @@ def test_user_menus(
 ) -> None:
     seed_demo_papers(seeded)
     search = ["4", "agents", "n", "n", ""]
-    open_first = ["1", "2", "4", "5", "good", "5", "6", "2", "1", "7", ""]
+    # open, like, rate, save, start reading, show, then undo all three, back
+    open_first = ["1", "2", "5", "5", "good", "7", "8", "2", "1", "4", "6", "9", "10", ""]
     browse = ["1", "", "", "2", "2000-01-01", "2999-01-01", "4", "n", "p", "", "3", "1", "", ""]
     bad_input = ["2", "not-a-date", "4", ""]
     lists = ["5", "0", "", "6", "8", "1", "RAG", "y", "7", "9"]
@@ -58,7 +59,9 @@ def test_user_menus(
     for expected in [
         "Rating saved.",
         "Added to your reading list.",
-        "[READING]",
+        "Reaction removed.",
+        "Rating removed.",
+        "Removed from your reading list.",
         "Alert settings saved.",
     ]:
         assert expected in shown

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import { ratePaper, reactToPaper } from "../../api/papers";
+import { ratePaper, reactToPaper, removeRating, removeReaction } from "../../api/papers";
 import type { PaperDetail, ReactionKind } from "../../api/types";
 import { useAction } from "../../hooks/useAction";
 import { Notice } from "../common/Notice";
@@ -28,6 +28,21 @@ export function PaperActions({ paper, onChanged }: { paper: PaperDetail; onChang
     });
   }
 
+  /** Clicking the chosen reaction again takes it back. */
+  function toggle(kind: ReactionKind) {
+    const chosen = paper.myReaction === kind;
+    send(() => (chosen ? removeReaction(paper.paperId) : reactToPaper(paper.paperId, kind)));
+  }
+
+  function unrate() {
+    send(async () => {
+      const reply = await removeRating(paper.paperId);
+      setStars(0);
+      setReview("");
+      return reply;
+    });
+  }
+
   function rate(event: FormEvent) {
     event.preventDefault();
     send(() => ratePaper(paper.paperId, stars, review));
@@ -39,7 +54,8 @@ export function PaperActions({ paper, onChanged }: { paper: PaperDetail; onChang
       <div className="row">
         {REACTIONS.map(({ kind, label }) => (
           <button key={kind} type="button" aria-pressed={paper.myReaction === kind}
-            disabled={action.busy} onClick={() => send(() => reactToPaper(paper.paperId, kind))}>
+            title={paper.myReaction === kind ? "Click again to undo" : undefined}
+            disabled={action.busy} onClick={() => toggle(kind)}>
             {label}
           </button>
         ))}
@@ -68,6 +84,11 @@ export function PaperActions({ paper, onChanged }: { paper: PaperDetail; onChang
         <button type="submit" className="button-primary" disabled={action.busy}>
           Save rating
         </button>
+        {paper.myStars !== null && (
+          <button type="button" disabled={action.busy} onClick={unrate}>
+            Remove rating
+          </button>
+        )}
       </form>
     </section>
   );

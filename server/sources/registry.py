@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 import httpx
 
+from server.core.encryption import SecretCipher
 from server.models import Source
 from server.sources.arxiv_source import ArxivSource
 from server.sources.base import CitationLookup, PaperSource
@@ -27,10 +28,12 @@ class SourceRegistry:
     def __init__(
         self,
         raw_client: httpx.Client,
+        cipher: SecretCipher,
         paper_policy: RetryPolicy,
         citation_policy: RetryPolicy,
     ) -> None:
         self._raw_client = raw_client
+        self._cipher = cipher
         self._paper_policy = paper_policy
         self._citation_policy = citation_policy
 
@@ -42,5 +45,6 @@ class SourceRegistry:
     def citation_lookup(self, source: Source) -> CitationLookup:
         if source.name == SEMANTIC_SCHOLAR_SOURCE_NAME:
             http = HttpClient(self._raw_client, self._citation_policy)
-            return SemanticScholarClient(http, source.base_url, source.api_key)
+            api_key = self._cipher.decrypt(source.api_key)
+            return SemanticScholarClient(http, source.base_url, api_key)
         raise UnknownSourceError(f"No citation client for source '{source.name}'.")
