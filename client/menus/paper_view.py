@@ -20,9 +20,12 @@ class PaperView:
                 MenuOption("Show details", stay(self._show)),
                 MenuOption("Like", stay(lambda: self._react(ReactionKind.LIKE))),
                 MenuOption("Dislike", stay(lambda: self._react(ReactionKind.DISLIKE))),
+                MenuOption("Remove like or dislike", stay(self._remove_reaction)),
                 MenuOption("Rate", stay(self._rate)),
+                MenuOption("Remove rating", stay(self._remove_rating)),
                 MenuOption("Save to reading list", stay(self._save)),
                 MenuOption("Change reading status", stay(self._change_status)),
+                MenuOption("Remove from reading list", stay(self._unsave)),
                 MenuOption("Back", lambda: MenuResult.CLOSE),
             ],
         ).run()
@@ -47,3 +50,12 @@ class PaperView:
         status = ask_status(f"New status, 1-{len(STATUS_CHOICES)}")
         if status is not None:
             console.show_message(self._api.change_status(self._paper_id, status)["message"])
+
+    def _remove_reaction(self) -> None:
+        console.show_message(self._api.remove_reaction(self._paper_id)["message"])
+
+    def _remove_rating(self) -> None:
+        console.show_message(self._api.remove_rating(self._paper_id)["message"])
+
+    def _unsave(self) -> None:
+        console.show_message(self._api.remove_from_reading_list(self._paper_id)["message"])

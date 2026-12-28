@@ -37,3 +37,7 @@ class ReadingListRepository:
     def save(self, item: ReadingItem) -> None:
         self._session.add(item)
         self._session.commit()
+
+    def delete(self, item: ReadingItem) -> None:
+        self._session.delete(item)
+        self._session.commit()

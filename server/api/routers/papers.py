@@ -76,3 +76,21 @@ def react_to_paper(
     """Like or dislike a paper."""
     feedback.react(claims.user_id, paper_id, body.kind)
     return MessageResponse(message="Reaction saved.")
+
+
+@router.delete("/{paper_id}/rating")
+def remove_rating(
+    paper_id: int, claims: CurrentClaims, feedback: FeedbackServiceDep
+) -> MessageResponse:
+    """Take back your rating and review."""
+    feedback.remove_rating(claims.user_id, paper_id)
+    return MessageResponse(message="Rating removed.")
+
+
+@router.delete("/{paper_id}/reaction")
+def remove_reaction(
+    paper_id: int, claims: CurrentClaims, feedback: FeedbackServiceDep
+) -> MessageResponse:
+    """Take back your like or dislike."""
+    feedback.remove_reaction(claims.user_id, paper_id)
+    return MessageResponse(message="Reaction removed.")

@@ -34,6 +34,7 @@ The database is the single source of truth. A paper that already exists is skipp
 - "New today" lists the papers PaperPulse stored today.
 - Alerts are emailed only after you verify your address (Alert settings); unread alerts are marked `*`.
 - SMTP login and STARTTLS are supported for a real mail server.
+- A like, dislike, rating or saved paper can be taken back.
 - Citation counts are refreshed, and rule-based summaries are redone by AI when a token is set.
 - More than one server process can run against one database; only one fetches at a time.
 

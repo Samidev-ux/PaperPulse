@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { getPaper } from "../api/papers";
 import { AsyncView } from "../components/common/AsyncView";
@@ -11,11 +11,13 @@ import { useAsync } from "../hooks/useAsync";
 export function PaperPage() {
   const paperId = Number(useParams().paperId);
   const navigate = useNavigate();
+  // "default" means this page was opened directly, so there is nothing to go back to.
+  const openedDirectly = useLocation().key === "default";
   const paper = useAsync(useCallback(() => getPaper(paperId), [paperId]));
 
   return (
     <>
-      <button type="button" onClick={() => navigate(-1)}>
+      <button type="button" onClick={() => (openedDirectly ? navigate("/papers") : navigate(-1))}>
         Back
       </button>
       <AsyncView state={paper}>
