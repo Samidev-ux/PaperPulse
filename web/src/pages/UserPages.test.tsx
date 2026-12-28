@@ -83,3 +83,15 @@ test("saves alert settings and offers email verification", async () => {
   });
   expect(requests.at(-1)?.key).toBe("POST /api/auth/email/code");
 });
+
+test("shows why an action on a paper failed", async () => {
+  fakeServer({
+    "GET /api/papers/7": { body: PAPER },
+    "POST /api/reading-list": { status: 409, body: { error: "Already on your reading list." } },
+  });
+  const user = openApp("/papers/7", "USER");
+
+  await user.click(await screen.findByRole("button", { name: "Save to reading list" }));
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Already on your reading list.");
+});

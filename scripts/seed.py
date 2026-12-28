@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from server.core.config import Settings, get_settings
 from server.core.database import build_engine, build_session_factory
+from server.core.encryption import SecretCipher
 from server.core.logging_config import configure_logging
 from server.core.security import TokenService
 from server.domain.enums import Role, SourceKind
@@ -56,7 +57,7 @@ def seed_sources(session: Session, settings: Settings) -> None:
             name=SEMANTIC_SCHOLAR_SOURCE_NAME,
             kind=SourceKind.CITATIONS,
             base_url=settings.semantic_scholar_base_url,
-            api_key=settings.semantic_scholar_api_key,
+            api_key=SecretCipher(settings.jwt_secret).encrypt(settings.semantic_scholar_api_key),
         ),
     ]
     for source in wanted:

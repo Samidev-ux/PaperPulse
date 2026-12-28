@@ -33,24 +33,30 @@ FetchLogsDep = Annotated[FetchLogRepository, Depends(get_fetch_log_repository)]
 
 
 @router.get("/sources")
-def list_sources(sources: SourceServiceDep, page: PageDep) -> PageResponse[SourceResponse]:
+def list_sources(
+    sources: SourceServiceDep, page: PageDep, context: ContextDep
+) -> PageResponse[SourceResponse]:
     """List the external sources with their status."""
-    return page_response(paginate(sources.list_sources(), page), SourceResponse.from_source)
+    return page_response(
+        paginate(sources.list_sources(), page),
+        lambda source: SourceResponse.from_source(source, context.cipher),
+    )
 
 
 @router.get("/sources/{source_id}")
-def get_source(source_id: int, sources: SourceServiceDep) -> SourceResponse:
+def get_source(source_id: int, sources: SourceServiceDep, context: ContextDep) -> SourceResponse:
     """Show one source; the API key is masked."""
-    return SourceResponse.from_source(sources.get_source(source_id))
+    return SourceResponse.from_source(sources.get_source(source_id), context.cipher)
 
 
 @router.put("/sources/{source_id}")
 def update_source(
-    source_id: int, body: SourceUpdateRequest, sources: SourceServiceDep
+    source_id: int, body: SourceUpdateRequest, sources: SourceServiceDep, context: ContextDep
 ) -> SourceResponse:
     """Change a source's URL or API key, or turn it on or off."""
     update = SourceUpdate(api_key=body.api_key, base_url=body.base_url, is_active=body.is_active)
-    return SourceResponse.from_source(sources.update_source(source_id, update))
+    updated = sources.update_source(source_id, update)
+    return SourceResponse.from_source(updated, context.cipher)
 
 
 @router.post("/categories", status_code=HTTPStatus.CREATED)

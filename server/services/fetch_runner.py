@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from server.ai.base import IAIService
 from server.ai.factory import build_ai_service
 from server.core.config import Settings
+from server.core.encryption import SecretCipher
 from server.domain.enums import FetchTrigger, SourceKind, SourceStatus
-from server.notifications.factory import build_notification_service
 from server.repositories.category_repository import CategoryRepository
 from server.repositories.checkpoint_repository import CheckpointRepository
 from server.repositories.fetch_lock_repository import FetchLockRepository
@@ -18,12 +18,10 @@ from server.repositories.fetch_log_repository import FetchLogRepository
 from server.repositories.paper_repository import PaperRepository
 from server.repositories.source_repository import SourceRepository
 from server.services.citation_enricher import CitationEnricher
-from server.services.citation_refresher import CitationRefresher
+from server.services.fetch_follow_up import FetchFollowUp
 from server.services.fetch_service import FetchService, FetchSettings
 from server.services.lock_heartbeat import LockHeartbeat
-from server.services.paper_classifier import PaperClassifier
 from server.services.source_health import CircuitBreakerPolicy
-from server.services.summary_refresher import SummaryRefresher
 from server.sources.errors import SourceError
 from server.sources.http_client import RetryPolicy
 from server.sources.registry import SourceRegistry
@@ -94,23 +92,9 @@ class FetchRunner:
                     log.papers_added,
                     log.papers_skipped,
                 )
-            self._refresh_stored_papers(session, citations, ai, beat)
-            self._send_alerts(session, _rejected_sources(sources) - rejected_before)
-
-    def _refresh_stored_papers(
-        self,
-        session: Session,
-        citations: CitationEnricher,
-        ai: IAIService,
-        beat: LockHeartbeat,
-    ) -> None:
-        papers = PaperRepository(session)
-        CitationRefresher(papers, citations).refresh(self._settings.citation_refresh_per_run)
-        if self._settings.hf_api_token:
-            classifier = PaperClassifier(CategoryRepository(session).list_all(), ai)
-            SummaryRefresher(papers, classifier, ai).refresh(
-                self._settings.summary_refresh_per_run, beat.check
-            )
+            follow_up = FetchFollowUp(session, self._settings, citations, ai)
+            follow_up.refresh_stored_papers(beat)
+            follow_up.send_alerts(_rejected_sources(sources) - rejected_before)
 
     def _build_fetch_service(
         self,
@@ -134,16 +118,10 @@ class FetchRunner:
     def _build_registry(self, http: httpx.Client) -> SourceRegistry:
         return SourceRegistry(
             http,
+            cipher=SecretCipher(self._settings.jwt_secret),
             paper_policy=self._retry_policy(self._settings.http_min_interval_seconds),
             citation_policy=self._retry_policy(self._settings.http_citation_min_interval_seconds),
         )
-
-    def _send_alerts(self, session: Session, newly_rejected: set[str]) -> None:
-        notifier = build_notification_service(session, self._settings)
-        for name in sorted(newly_rejected):
-            notifier.notify_admins(f"{name} rejected its API key. Update it under sources.")
-        notifier.notify_new_papers()
-        notifier.send_pending_email()
 
     def _retry_policy(self, min_interval_seconds: float) -> RetryPolicy:
         return RetryPolicy(

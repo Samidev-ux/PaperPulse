@@ -3,13 +3,14 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """All configurable values. Nothing here is hard-coded elsewhere."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
 
     database_url: str = "sqlite:///./paperpulse.db"
     web_build_dir: Path = Path(__file__).parents[2] / "web" / "dist"
@@ -17,6 +18,8 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     jwt_expiry_minutes: int = 120
+    login_attempt_limit: int = 5
+    login_lock_minutes: int = 15
 
     seed_admin_username: str = "admin"
     seed_admin_email: str = "admin@example.com"
@@ -43,7 +46,9 @@ class Settings(BaseSettings):
     fetch_schedule_hour: int = 7  # UTC
     fetch_schedule_minute: int = 0
 
-    hf_api_token: str = ""  # empty: no AI, rules only
+    # Empty key: no AI, rules only. HF_API_TOKEN is the older name and still works.
+    ai_api_key: str = Field("", validation_alias=AliasChoices("ai_api_key", "hf_api_token"))
+    ai_base_url: str = ""  # empty: Hugging Face; otherwise any OpenAI-compatible API
     ai_model: str = "Qwen/Qwen2.5-7B-Instruct"
     ai_timeout_seconds: float = 20.0
     ai_failure_limit: int = 3
