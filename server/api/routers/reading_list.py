@@ -43,3 +43,12 @@ def change_status(
     """Move a saved paper to its next status."""
     reading_list.change_status(claims.user_id, paper_id, body.status)
     return MessageResponse(message="Status updated.")
+
+
+@router.delete("/{paper_id}")
+def remove_paper(
+    paper_id: int, claims: CurrentClaims, reading_list: ReadingListDep
+) -> MessageResponse:
+    """Take a paper off your reading list."""
+    reading_list.remove(claims.user_id, paper_id)
+    return MessageResponse(message="Removed from your reading list.")

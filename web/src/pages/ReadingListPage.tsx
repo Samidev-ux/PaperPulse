@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { listReadingList } from "../api/readingList";
-import type { ReadingItem } from "../api/types";
+import type { Page, ReadingItem } from "../api/types";
 import { AsyncView } from "../components/common/AsyncView";
 import { Notice } from "../components/common/Notice";
 import { Pagination } from "../components/common/Pagination";
@@ -15,7 +15,7 @@ import { STATUS_LABELS } from "../utils/readingStatus";
 export function ReadingListPage() {
   const [filter, setFilter] = useState({ status: "", page: 1 });
   const items = useAsync(
-    useCallback(() => listReadingList(filter.status, filter.page), [filter]),
+    useCallback(() => loadPage(filter.status, filter.page), [filter]),
   );
 
   return (
@@ -63,4 +63,10 @@ function Entry({ item, onChanged }: { item: ReadingItem; onChanged: () => void }
         onChanged={onChanged} />
     </li>
   );
+}
+
+/** After the last paper on a page is removed, show the page before it. */
+async function loadPage(status: string, page: number): Promise<Page<ReadingItem>> {
+  const result = await listReadingList(status, page);
+  return result.items.length > 0 || page === 1 ? result : loadPage(status, page - 1);
 }

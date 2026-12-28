@@ -21,6 +21,12 @@ class ReadingListService:
             raise ConflictError("This paper is already on your reading list.")
         self._items.save(ReadingItem(user_id=user_id, paper_id=paper_id))
 
+    def remove(self, user_id: int, paper_id: int) -> None:
+        require_paper(self._papers, paper_id)
+        item = self._items.find(user_id, paper_id)
+        if item:
+            self._items.delete(item)
+
     def change_status(self, user_id: int, paper_id: int, status: ReadingStatus) -> None:
         item = self._items.find(user_id, paper_id)
         if item is None:

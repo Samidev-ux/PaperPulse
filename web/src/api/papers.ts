@@ -28,3 +28,11 @@ export function ratePaper(paperId: number, stars: number, review: string): Promi
 export function reactToPaper(paperId: number, kind: ReactionKind): Promise<Message> {
   return request(`/api/papers/${paperId}/reaction`, { method: "PUT", body: { kind } });
 }
+
+export function removeRating(paperId: number): Promise<Message> {
+  return request(`/api/papers/${paperId}/rating`, { method: "DELETE" });
+}
+
+export function removeReaction(paperId: number): Promise<Message> {
+  return request(`/api/papers/${paperId}/reaction`, { method: "DELETE" });
+}

@@ -21,3 +21,7 @@ class FeedbackRepository:
     def save(self, entry: Rating | Reaction) -> None:
         self._session.add(entry)
         self._session.commit()
+
+    def delete(self, entry: Rating | Reaction) -> None:
+        self._session.delete(entry)
+        self._session.commit()

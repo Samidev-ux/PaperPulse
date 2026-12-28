@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from server.core.clock import utc_now
 from server.core.encryption import SecretCipher
-from server.models import Source, User
+from server.models import Paper, Source, User
 
 
 def attempt(client: TestClient, password: str) -> int:
@@ -62,3 +62,34 @@ def test_a_changed_secret_does_not_crash_and_old_plain_keys_still_work() -> None
     assert SecretCipher("first").decrypt(stored) == "key"
     assert SecretCipher("second").decrypt(stored) == ""
     assert SecretCipher("first").decrypt("plain") == "plain"
+
+
+def test_likes_ratings_and_saved_papers_can_be_taken_back(
+    client: TestClient, user_headers: dict[str, str], seeded: Session
+) -> None:
+    source = seeded.query(Source).first()
+    assert source
+    seeded.add(
+        Paper(
+            external_id="1",
+            source_id=source.id,
+            title="T",
+            abstract="A",
+            published_at=utc_now(),
+            paper_url="https://arxiv.org/abs/1",
+        )
+    )
+    seeded.commit()
+    client.put("/api/papers/1/reaction", json={"kind": "LIKE"}, headers=user_headers)
+    client.put("/api/papers/1/rating", json={"stars": 4, "review": "ok"}, headers=user_headers)
+    client.post("/api/reading-list", json={"paperId": 1}, headers=user_headers)
+
+    urls = ["/api/papers/1/reaction", "/api/papers/1/rating", "/api/reading-list/1"]
+    codes = [client.delete(url, headers=user_headers).status_code for url in urls * 2]
+
+    assert codes == [200] * 6  # the second round finds nothing and still succeeds
+    detail = client.get("/api/papers/1", headers=user_headers).json()
+    mine = [detail[key] for key in ("myReaction", "myStars", "myReview", "readingStatus")]
+    assert mine == [None] * 4
+    assert (detail["likes"], detail["ratingCount"]) == (0, 0)
+    assert client.delete("/api/papers/99/reaction", headers=user_headers).status_code == 404
